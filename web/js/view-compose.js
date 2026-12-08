@@ -2,15 +2,46 @@
 (function(){
 "use strict";
 
-/* A site's name from its address: claude.ai → Claude, www.dejoiy.co.in → Dejoiy, docs.google.com → Google. */
+/* A quick name from the address while the page's own title loads:
+   claude.ai → Claude, forms.dejoiy.com → Dejoiy Forms, docs.google.com → Google Docs, www.dejoiy.co.in → Dejoiy. */
+const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
 function linkName(url){
   try{
     const parts=new URL(url).hostname.replace(/^www\./,"").split(".");
     let i=parts.length-2;
     if(i>0 && parts[parts.length-1].length===2 && /^(co|com|org|net|gov|ac|edu|nic)$/.test(parts[i])) i--;   // dejoiy.co.in, bbc.co.uk
-    const n=parts[Math.max(i,0)]||url;
-    return n.charAt(0).toUpperCase()+n.slice(1);
+    if(i<0) return parts[0]||url;
+    return cap(parts[i])+(i>0?" "+cap(parts[0]):"");
   }catch(_){ return url; }
+}
+/* The page's own title from our server (it fetches public pages only); long "Page | Site" titles keep the first part. */
+async function pageTitle(url){
+  if(!window.Live?.enabled) return "";
+  try{
+    let t=((await Live.request("link-title?url="+encodeURIComponent(url))).title||"").trim();
+    if(t.length>60) t=t.split(/\s[|–—-]\s/)[0].slice(0,60);
+    return t;
+  }catch(_){ return ""; }
+}
+/* Puts a named link in place of a range (or at the caret), then swaps in the page title once it arrives. */
+function placeLink(range, url){
+  const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; a.textContent=linkName(url);
+  range.deleteContents(); range.insertNode(a);
+  const quick=a.textContent;
+  pageTitle(url).then(t=>{ if(t && a.isConnected && a.textContent===quick){ a.textContent=t; a.closest("[contenteditable]")?.dispatchEvent(new Event("input",{bubbles:true})); } });
+  return a;
+}
+/* A link typed by hand becomes a named link once the person types a space or presses Enter after it. */
+function linkTyped(body){
+  const sel=getSelection(); if(!sel?.rangeCount || !sel.isCollapsed) return;
+  const node=sel.anchorNode; if(node?.nodeType!==3 || !body.contains(node) || node.parentElement.closest("a")) return;
+  const before=node.data.slice(0,sel.anchorOffset).replace(/[\s\u00a0]+$/,"");
+  const m=before.match(/https?:\/\/[^\s\u00a0<>"]+$/i); if(!m) return;
+  const url=m[0].replace(/[.,!?;:)\]'"]+$/,""); if(url.length<12) return;   // "(https://x.com)." keeps its bracket and full stop
+  const start=before.length-m[0].length, r=document.createRange();
+  r.setStart(node,start); r.setEnd(node,start+url.length);
+  const caret=sel.anchorOffset-(start+url.length), a=placeLink(r,url), rest=a.nextSibling;
+  if(rest?.nodeType===3){ const c=document.createRange(); c.setStart(rest,Math.min(caret,rest.length)); c.collapse(true); sel.removeAllRanges(); sel.addRange(c); }
 }
 
 Views.compose = function(el, arg){
@@ -97,8 +128,15 @@ Views.compose = function(el, arg){
     e.preventDefault();
     const sel=getSelection();
     if(sel && !sel.isCollapsed && sel.toString().trim()) document.execCommand("createLink", false, url);
-    else document.execCommand("insertHTML", false, `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(linkName(url))}</a>&nbsp;`);
+    else if(sel?.rangeCount){
+      const a=placeLink(sel.getRangeAt(0),url), space=document.createTextNode("\u00a0"); a.after(space);
+      const r=document.createRange(); r.setStartAfter(space); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+      $("compose-body").dispatchEvent(new Event("input",{bubbles:true}));
+    }
   });
+  // typed links: Space (also from phone keyboards, which send it as input) or Enter right after an address
+  $("compose-body").addEventListener("input", e=>{ if(e.inputType==="insertText" && /^[\s\u00a0]$/.test(e.data||"")) linkTyped($("compose-body")); });
+  $("compose-body").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.isComposing) linkTyped($("compose-body")); });
   el.querySelector("#c-files").addEventListener("change", async ev=>{
     const files=[...ev.target.files];ev.target.value="";
     if(!window.Live?.enabled){files.forEach(f=>attachments.push({name:f.name,size:fmtSize(f.size)}));renderAtt();return;}
