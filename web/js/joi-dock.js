@@ -58,6 +58,13 @@ window.JoiDock = {
   },
 };
 
+/* Joi was slow on tablets because joi.js only started downloading on the first tap, then waited
+   up to 6s for her panel. Load her quietly once the mailbox is idle, and start on touch-down too. */
+function warm(){ if(window.Store?.state?.user?.email) load().catch(()=>{}); } // only once signed in, so her token is fetched
+const saver = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType||""));
+if(!saver) addEventListener("load", ()=> setTimeout(()=> (window.requestIdleCallback||setTimeout)(warm, {timeout:4000}), 2500), {once:true});
+document.addEventListener("pointerdown", e=>{ if(e.target.closest?.("#joi-btn")) warm(); }, {passive:true});
+
 document.addEventListener("keydown", e=>{
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="j" && !e.shiftKey){ e.preventDefault(); JoiDock.open(); }
 });
