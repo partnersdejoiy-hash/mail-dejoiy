@@ -102,31 +102,38 @@
   body.selecting .fab{display:none}
 }
 
-/* ---------- touch tablets: a navigation rail instead of the full sidebar ---------- */
+/* ---------- touch tablets: folders in a drawer behind the menu button, and the app's bottom menu ----------
+   The old 84px icon rail held ~25 unlabeled icons and ran off the screen, so tablets now get the
+   phone's pattern: a full drawer with names, a bottom menu (Inbox, Chat, Calendar, Notes...) and a Compose button. */
 @media (min-width:681px) and (max-width:1199px) and (pointer:coarse), (min-width:681px) and (max-width:1023px){
   #app-rail{display:none}
   #menu-btn{display:inline-flex!important;width:44px;height:44px;border-radius:50%;color:var(--ink-2)}
   .brand{width:auto}
   .search-wrap{height:48px;padding-left:18px;background:var(--surface-2);border-color:transparent}
   .search-submit{border-radius:0 26px 26px 0}
-  #sidebar{width:84px!important;padding:12px 6px!important;align-items:center;overflow-x:hidden}
-  #sidebar .compose-btn{width:56px;height:56px;min-height:56px;margin:4px 0 16px;padding:0;gap:0;border-radius:16px;font-size:0}
-  #sidebar .compose-btn .ui-icon{width:22px;height:22px}
-  .nav-item{justify-content:center;width:56px;height:48px;min-height:48px!important;margin:1px auto;padding:0!important;border-radius:24px!important}
-  .nav-item .ui-icon{width:22px;height:22px}
-  .nav-item .n-label,.nav-sep,.side-foot{display:none}
-  .nav-item .n-count,.nav-item.active .n-count{position:absolute;top:4px;right:2px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:10px;line-height:16px;text-align:center}
-  /* the menu button opens the full drawer over the rail */
-  body.nav-open #sidebar{position:fixed;top:0;bottom:0;left:0;z-index:46;width:280px!important;align-items:stretch;padding:20px 12px!important;
-    background:var(--surface)!important;border-radius:0 18px 18px 0;box-shadow:var(--shadow)}
-  body.nav-open #sidebar .compose-btn{width:auto;padding:0 20px;gap:12px;justify-content:flex-start;font-size:14px}
-  body.nav-open #sidebar .nav-item{width:100%;justify-content:flex-start;gap:14px;padding:0 16px!important;border-radius:0 24px 24px 0!important}
-  body.nav-open #sidebar .n-label{display:inline}
-  body.nav-open #sidebar .nav-sep{display:block}
-  body.nav-open #sidebar .n-count{position:static;margin-left:auto}
+  #sidebar{position:fixed!important;top:0;bottom:0;left:0;z-index:46;width:300px!important;padding:calc(20px + env(safe-area-inset-top)) 12px 20px!important;
+    overflow-y:auto;background:var(--surface)!important;border-radius:0 18px 18px 0;box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
+  body.nav-open #sidebar{transform:none;visibility:visible}
   body.nav-open #side-scrim{display:block;position:fixed;inset:0;z-index:45;background:#0006}
+  #sidebar .compose-btn{display:none}
+  .nav-item{min-height:46px;font-size:15px}
   .mail-heading{padding:12px 20px}
   .mail-subtitle,.mail-filter-hint{display:none}
+
+  #bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:center;gap:8px;background:var(--surface)!important;
+    border-top:1px solid var(--line);padding:6px 16px calc(6px + env(safe-area-inset-bottom))}
+  #bottomnav button{flex:0 1 120px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--ink-2);padding:6px 2px;border-radius:12px;position:relative}
+  #bottomnav button.active{color:var(--accent);font-weight:700}
+  #bottomnav .b-ico .ui-icon{width:22px;height:22px}
+  #bottomnav button.active .b-ico{background:var(--active);border-radius:14px;padding:2px 18px}
+  #shell{padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
+  body[data-route="compose"] #bottomnav{display:none}
+  body[data-route="compose"] #shell{padding-bottom:0!important}
+
+  .fab{display:inline-flex;align-items:center;gap:10px;position:fixed;right:24px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:42;
+    padding:0 22px;height:56px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:15px;box-shadow:0 6px 18px #0003}
+  .fab .ui-icon{width:22px;height:22px}
+  body.reader-open .fab,body[data-route="compose"] .fab,body[data-route="settings"] .fab,body[data-route="contacts"] .fab,body.selecting .fab{display:none}
 }
 /* portrait: the list, then the conversation full width with a back arrow */
 @media (min-width:681px) and (max-width:899px){

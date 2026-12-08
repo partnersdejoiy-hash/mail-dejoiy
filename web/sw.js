@@ -1,7 +1,7 @@
 /* Dejoiy Mail service worker: makes the mail and admin apps installable and keeps them usable offline.
    Network first, so every deploy is picked up at once; mail data (/api) and the admin console are
    never cached. When the network is gone, pages fall back to the last copy, or to the offline page. */
-const CACHE = "dmail-shell-v6";
+const CACHE = "dmail-shell-v7";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE).then(c => c.add(new Request(OFFLINE, {cache: "reload"}))).then(() => self.skipWaiting())));
