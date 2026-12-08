@@ -425,6 +425,28 @@ def fetch_bimi_logo(url, limit=131072):
             raw=response.read(limit+1)
     except (OSError,ValueError): return None
     return raw if clean_bimi_svg(raw,limit) else None
+class PublicRedirect(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to another public http(s) address."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        u=urllib.parse.urlsplit(newurl)
+        if u.scheme not in ('http','https') or not u.hostname or u.username or not public_host(u.hostname): return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+TITLE_TAG=re.compile(rb'<meta[^>]+property=["\']og:title["\'][^>]*content=["\']([^"\']{1,300})|<meta[^>]+content=["\']([^"\']{1,300})["\'][^>]*property=["\']og:title|<title[^>]*>([^<]{1,300})</title>',re.I)
+LINK_TITLES={}
+def page_title(url, opener=None):
+    """A web page's own name (og:title, else <title>) for a pasted link, or ''. Public http(s) only, small read, short wait."""
+    if url in LINK_TITLES: return LINK_TITLES[url]
+    u=urllib.parse.urlsplit(url)
+    if u.scheme not in ('http','https') or not u.hostname or u.username or len(url)>2000 or not public_host(u.hostname): return ''
+    try:
+        with (opener or urllib.request.build_opener(PublicRedirect)).open(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (DejoiyMail link names)','Accept':'text/html'}),timeout=5) as r:
+            raw=r.read(262144) if 'html' in (r.headers.get('Content-Type') or 'text/html') else b''
+    except (OSError,ValueError,http.client.HTTPException): raw=b''
+    m=TITLE_TAG.search(raw)
+    title=re.sub(r'\s+',' ',html.unescape(next(g for g in m.groups() if g).decode('utf-8','replace'))).strip()[:120] if m else ''
+    if len(LINK_TITLES)>2000: LINK_TITLES.clear()   # shortcut: in-memory cache, cleared when big; fine for one server
+    LINK_TITLES[url]=title
+    return title
 def clean_bimi_svg(raw, limit=131072):
     """A BIMI logo is a plain picture: an <svg> with no scripts, links, embedded pages or outside references."""
     return 0<len(raw)<=limit and b'<svg' in raw[:2048].lower() and not BIMI_UNSAFE.search(raw)
@@ -2243,6 +2265,8 @@ class Handler(SimpleHTTPRequestHandler):
                     brand=self.brand_for(self.domain(s))  # the company's own name and logo follow its people everywhere
                     return self.reply(200,{'user':{**s['user'],**capabilities},'csrf':s['csrf'],**({'brand':brand} if brand else {})})
                 if self.path=='/api/mail': return self.reply(200,self.mail_page(s,0))
+                if self.path.startswith('/api/link-title?'):   # names a link pasted or typed in Compose
+                    return self.reply(200,{'title':page_title(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('url',[''])[0])})
                 if self.path=='/api/contacts': return self.reply(200,self.server.zimbra.contacts(s['token'],self.domain(s)))
                 if self.path=='/api/updates': return self.reply(200,self.updates_view(s))
                 if self.path.startswith('/api/calendar?'):
