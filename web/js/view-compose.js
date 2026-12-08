@@ -2,6 +2,17 @@
 (function(){
 "use strict";
 
+/* A site's name from its address: claude.ai → Claude, www.dejoiy.co.in → Dejoiy, docs.google.com → Google. */
+function linkName(url){
+  try{
+    const parts=new URL(url).hostname.replace(/^www\./,"").split(".");
+    let i=parts.length-2;
+    if(i>0 && parts[parts.length-1].length===2 && /^(co|com|org|net|gov|ac|edu|nic)$/.test(parts[i])) i--;   // dejoiy.co.in, bbc.co.uk
+    const n=parts[Math.max(i,0)]||url;
+    return n.charAt(0).toUpperCase()+n.slice(1);
+  }catch(_){ return url; }
+}
+
 Views.compose = function(el, arg){
   let draft = {to:"", cc:"", bcc:"", inReplyTo:"", origId:"", replyType:"", subject:"", body:""}, draftId = null, mode = "new", srcId = null;
   const restored = arg==="restore" && App.undoneSend; if(restored){ App.undoneSend=null; }
@@ -79,6 +90,15 @@ Views.compose = function(el, arg){
     else document.execCommand(c, false, null);
     $("compose-body").focus();
   }));
+  /* A pasted link becomes a named hyperlink: https://claude.ai → "Claude". Pasted over selected words, it links those words. */
+  $("compose-body").addEventListener("paste", e=>{
+    const url=(e.clipboardData?.getData("text/plain")||"").trim();
+    if(!/^https?:\/\/[^\s<>"]+$/i.test(url)) return;
+    e.preventDefault();
+    const sel=getSelection();
+    if(sel && !sel.isCollapsed && sel.toString().trim()) document.execCommand("createLink", false, url);
+    else document.execCommand("insertHTML", false, `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(linkName(url))}</a>&nbsp;`);
+  });
   el.querySelector("#c-files").addEventListener("change", async ev=>{
     const files=[...ev.target.files];ev.target.value="";
     if(!window.Live?.enabled){files.forEach(f=>attachments.push({name:f.name,size:fmtSize(f.size)}));renderAtt();return;}
