@@ -126,6 +126,10 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
     this.csrf=session.csrf; Store.state.user=session.user;
     const onAdminSite=String(location.hostname||'').startsWith('admin-');
     if(new URLSearchParams(location.search).get('next')==='joi'){location.replace('/joi/sso');return new Promise(()=>{});}
+    // the Claude connector: back to its "Allow?" page (or the connected-apps page) once signed in
+    {const q=new URLSearchParams(location.search);
+      if(q.get('next')==='oauth'&&/^[A-Za-z0-9_-]{32}$/.test(q.get('req')||'')){location.replace('/oauth/consent?req='+q.get('req'));return new Promise(()=>{});}
+      if(q.get('next')==='apps'){location.replace('/oauth/apps');return new Promise(()=>{});}}
     if(new URLSearchParams(location.search).get('next')==='shine'){const q=new URLSearchParams(location.search);location.replace('/shine/sso?return='+encodeURIComponent(q.get('return')||'/app/chats')+(q.get('site')==='meet'?'&site=meet':''));return new Promise(()=>{});}
     if(new URLSearchParams(location.search).get('next')==='admin'||onAdminSite){ if(session.user.isAdmin===true){location.replace(ADMIN_URL);return new Promise(()=>{});} if(onAdminSite){location.replace(location.protocol+'//'+location.host.replace(/^admin-/,'')+'/');return new Promise(()=>{});} history.replaceState(null,'','/'); }
     await this.loadAppearance();
