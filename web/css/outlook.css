@@ -1,0 +1,190 @@
+/* ============ Dejoiy Mail — outlook.css : the Outlook-style layout, in Dejoiy's colours ============
+   Everything here sits under html[data-look="outlook"], so html[data-look="classic"] is the earlier design, untouched.
+   Anatomy, like Outlook on the web: a dark brand bar with the search in the middle, an app rail on the left, a ribbon
+   (Home / View), the folder pane, the message list as a card with Focused / Other, and the reading pane beside it. */
+
+html[data-look="outlook"]{
+  --ol-bar:#1d1320; --ol-bar-ink:#fff; --ol-bar-dim:rgba(255,255,255,.72);
+  --ol-canvas:#f3f1f4; --ol-pane:#ffffff; --ol-hover:#f4eef3; --ol-sel:color-mix(in srgb,var(--ol-accent) 14%,#fff);
+  --ol-line:#e6e1e6; --ol-ink:#1d1a1f; --ol-ink-2:#5b5560; --ol-ink-3:#857e8a;
+  --ol-accent:#e0287a; --ol-accent-ink:#fff;
+  --ol-radius:8px; --ol-shadow:0 1px 2px rgba(29,19,32,.08),0 1px 4px rgba(29,19,32,.06);
+}
+html[data-look="outlook"][data-brightness="dark"],html[data-look="outlook"][data-brightness="medium"]{
+  --ol-bar:#141016; --ol-canvas:#1b181d; --ol-pane:#242026; --ol-hover:#2d2830; --ol-sel:color-mix(in srgb,var(--ol-accent) 26%,#242026);
+  --ol-line:#38323b; --ol-ink:#f1edf2; --ol-ink-2:#c3bbc7; --ol-ink-3:#9a91a0; --ol-shadow:none;
+}
+html[data-look="outlook"] ::selection{background:color-mix(in srgb,var(--ol-accent) 28%,transparent)}
+
+/* ---------- canvas: no picture behind the panes, every pane solid ---------- */
+html[data-look="outlook"] #bg{display:none!important}
+html[data-look="outlook"] body{background:var(--ol-canvas)!important;color:var(--ol-ink);
+  --surface:var(--ol-pane); --surface-2:var(--ol-pane); --surface-3:var(--ol-hover); --ink:var(--ol-ink); --ink-2:var(--ol-ink-2); --ink-3:var(--ol-ink-3);
+  --line:var(--ol-line); --accent:var(--ol-accent); --accent-ink:var(--ol-accent-ink)}
+
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){
+  /* ---------- brand bar ---------- */
+  html[data-look="outlook"] #topbar{height:48px!important;min-height:48px;padding:0 10px 0 6px!important;gap:12px;background:var(--ol-bar)!important;
+    border:0!important;box-shadow:none!important;color:var(--ol-bar-ink);backdrop-filter:none!important}
+  html[data-look="outlook"] #topbar .brand{min-width:0;width:auto;gap:8px;padding-left:4px}
+  html[data-look="outlook"] #topbar .brand-mark img{width:28px;height:28px}
+  html[data-look="outlook"] #topbar .brand-lockup{height:24px}
+  html[data-look="outlook"] #topbar .brand-lockup.on-light{display:none!important}
+  html[data-look="outlook"] #topbar .brand-lockup.on-dark{display:block!important}
+  html[data-look="outlook"] #topbar .search-wrap{flex:0 1 640px;margin:0 auto;height:32px!important;border-radius:6px!important;border:0!important;
+    background:#fff!important;box-shadow:none!important;padding-left:12px!important}
+  html[data-look="outlook"][data-brightness="dark"] #topbar .search-wrap,html[data-look="outlook"][data-brightness="medium"] #topbar .search-wrap{background:#2d2830!important}
+  html[data-look="outlook"] #topbar #global-search{font-size:14px;color:var(--ol-ink)}
+  html[data-look="outlook"] #topbar #adv-search-btn{font-size:12px;color:var(--ol-ink-3)}
+  html[data-look="outlook"] #topbar .search-submit{height:32px!important;width:40px!important;border-radius:0 6px 6px 0!important;background:var(--ol-accent)!important}
+  html[data-look="outlook"] #topbar .top-actions{gap:2px}
+  html[data-look="outlook"] #topbar .top-actions .icon-btn,html[data-look="outlook"] #topbar .settings-link{color:var(--ol-bar-dim)!important;background:transparent!important;
+    width:36px;height:36px;border-radius:6px}
+  html[data-look="outlook"] #topbar .top-actions .icon-btn:hover,html[data-look="outlook"] #topbar .settings-link:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+  html[data-look="outlook"] #topbar .account-label{color:var(--ol-bar-ink);font-size:13px}
+  html[data-look="outlook"] #topbar .joi-btn{height:30px;border-width:1.5px;box-shadow:none}
+
+  /* ---------- ribbon ---------- */
+  html[data-look="outlook"] #ol-ribbon{background:var(--ol-canvas);padding:4px 12px 8px;display:flex;flex-direction:column;gap:6px}
+  html[data-look="outlook"] #ol-ribbon[hidden]{display:none}
+  html[data-look="outlook"] .ol-tabs{display:flex;gap:4px;align-items:center;padding-left:52px}
+  html[data-look="outlook"] .ol-tabs button{font-size:14px;color:var(--ol-ink-2);padding:6px 10px;border-radius:6px;position:relative;background:none;border:0}
+  html[data-look="outlook"] .ol-tabs button:hover{background:var(--ol-hover);color:var(--ol-ink)}
+  html[data-look="outlook"] .ol-tabs [aria-selected="true"]{color:var(--ol-ink);font-weight:600}
+  html[data-look="outlook"] .ol-tabs [aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--ol-accent)}
+  html[data-look="outlook"] .ol-cmds{display:flex;align-items:center;gap:2px;background:var(--ol-pane);border-radius:var(--ol-radius);box-shadow:var(--ol-shadow);
+    padding:4px 6px;margin-left:52px;overflow-x:auto;scrollbar-width:none}
+  html[data-look="outlook"] .ol-cmds::-webkit-scrollbar{display:none}
+  html[data-look="outlook"] .ol-cmd{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:0;background:none;
+    color:var(--ol-ink);font-size:13.5px;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:background-color .12s}
+  html[data-look="outlook"] .ol-cmd .ui-icon{width:18px;height:18px;color:var(--ol-ink-2)}
+  html[data-look="outlook"] .ol-cmd:hover:not(:disabled){background:var(--ol-hover)}
+  html[data-look="outlook"] .ol-cmd:disabled{color:var(--ol-ink-3);opacity:.55;cursor:default}
+  html[data-look="outlook"] .ol-cmd.on{background:var(--ol-sel);font-weight:600}
+  html[data-look="outlook"] .ol-cmd.primary{background:var(--ol-accent);color:var(--ol-accent-ink);font-weight:600;padding:0 14px;margin-right:4px}
+  html[data-look="outlook"] .ol-cmd.primary .ui-icon{color:inherit}
+  html[data-look="outlook"] .ol-cmd.primary:hover{background:color-mix(in srgb,var(--ol-accent) 86%,#000)}
+  html[data-look="outlook"] .ol-cmd:focus-visible,html[data-look="outlook"] .ol-tabs button:focus-visible{outline:2px solid var(--ol-accent);outline-offset:1px}
+  html[data-look="outlook"] .ol-sep{width:1px;height:20px;background:var(--ol-line);margin:0 6px;flex-shrink:0}
+  html[data-look="outlook"] .ol-help{margin-left:2px}
+  @media (max-width:1279px){ html[data-look="outlook"] .ol-cmd:not(.primary) span{display:none} html[data-look="outlook"] .ol-cmd{padding:0 8px} }
+
+  /* ---------- shell: app rail on the left, then folders, list and reading pane ---------- */
+  html[data-look="outlook"] #shell{background:var(--ol-canvas)!important;gap:0}
+  html[data-look="outlook"] #app-rail{order:-2;width:52px!important;min-width:52px;background:var(--ol-canvas)!important;border:0!important;box-shadow:none!important;
+    padding:4px 0!important;align-items:center}
+  html[data-look="outlook"] #app-rail button,html[data-look="outlook"] #app-rail a{width:40px!important;height:40px!important;border-radius:8px!important;color:var(--ol-ink-2)!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  html[data-look="outlook"] #app-rail button:hover{background:var(--ol-hover)!important}
+  html[data-look="outlook"] #app-rail .active,html[data-look="outlook"] #app-rail [aria-current="page"]{background:var(--ol-sel)!important;color:var(--ol-accent)!important}
+  html[data-look="outlook"] #sidebar{order:-1;width:228px!important;min-width:228px;background:var(--ol-canvas)!important;border:0!important;box-shadow:none!important;padding:0 6px 8px!important;backdrop-filter:none!important}
+  html[data-look="outlook"][data-route="mail"] #sidebar .compose-btn,html[data-look="outlook"] body[data-route="mail"] #sidebar .compose-btn{display:none!important}
+  html[data-look="outlook"] #sidebar .compose-btn{height:36px;border-radius:6px!important;box-shadow:none!important;font-size:14px;margin:6px 4px 8px}
+  html[data-look="outlook"] #main-nav .nav-item{min-height:32px!important;height:32px;border-radius:6px!important;font-size:14px!important;padding:0 10px!important;color:var(--ol-ink)!important;gap:10px}
+  html[data-look="outlook"] #main-nav .nav-item .n-ico,html[data-look="outlook"] #main-nav .nav-item .ui-icon{width:18px;height:18px;color:var(--ol-ink-2)}
+  html[data-look="outlook"] #main-nav .nav-item:hover{background:var(--ol-hover)!important}
+  html[data-look="outlook"] #main-nav .nav-item.active{background:var(--ol-sel)!important;font-weight:600!important;color:var(--ol-ink)!important}
+  html[data-look="outlook"] #main-nav .nav-item.active .ui-icon{color:var(--ol-accent)}
+  html[data-look="outlook"] #main-nav .n-count{background:none!important;color:var(--ol-accent)!important;font-weight:700;font-size:12.5px}
+  html[data-look="outlook"] #main-nav .nav-sep,html[data-look="outlook"] #main-nav .nav-group,html[data-look="outlook"] #main-nav h3{font-size:12px!important;font-weight:600;color:var(--ol-ink-2)!important;text-transform:none!important;letter-spacing:0!important;padding:12px 10px 4px!important}
+  html[data-look="outlook"] .side-foot .workspace-signature{display:none}
+  html[data-look="outlook"] #view{background:transparent!important;padding:0 8px 8px 0!important}
+
+  /* ---------- list + reading pane as two cards ---------- */
+  html[data-look="outlook"] #view[data-route="mail"] .mail-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  html[data-look="outlook"] .mail-wrap{gap:8px!important;background:transparent!important;height:100%}
+  html[data-look="outlook"] .mail-wrap .folder-col{display:none!important}
+  html[data-look="outlook"] .list-col{background:var(--ol-pane)!important;border-radius:var(--ol-radius)!important;box-shadow:var(--ol-shadow)!important;border:0!important;overflow:hidden;display:flex;flex-direction:column}
+  html[data-look="outlook"][data-mail-layout="right"] .list-col{flex:0 0 clamp(340px,30vw,440px)!important;max-width:440px}
+  html[data-look="outlook"] .reader-col{background:var(--ol-pane)!important;border-radius:var(--ol-radius)!important;box-shadow:var(--ol-shadow)!important;border:0!important;overflow:hidden}
+  html[data-look="outlook"] #view[data-route="mail"]{display:flex;flex-direction:column}
+  html[data-look="outlook"] #view[data-route="mail"] > .mail-wrap{flex:1;min-height:0}
+}
+
+/* ---------- Focused / Other and the filter row (all sizes) ---------- */
+html[data-look="outlook"] .ol-inbox-tabs{display:flex;gap:18px;padding:10px 16px 0;background:var(--ol-pane);border-radius:var(--ol-radius) var(--ol-radius) 0 0}
+html[data-look="outlook"] .ol-inbox-tabs button{font-size:14px;padding:6px 2px 8px;color:var(--ol-ink-2);border:0;background:none;position:relative;font-weight:500}
+html[data-look="outlook"] .ol-inbox-tabs [aria-selected="true"]{color:var(--ol-ink);font-weight:700}
+html[data-look="outlook"] .ol-inbox-tabs [aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--ol-accent)}
+html[data-look="outlook"] .mail-filterbar{background:var(--ol-pane)!important;border:0!important;border-bottom:1px solid var(--ol-line)!important;padding:4px 12px 6px!important;gap:4px!important;min-height:0!important;flex-wrap:wrap!important;overflow:visible!important}
+html[data-look="outlook"] .mail-filterbar button{font-size:12.5px!important;padding:4px 10px!important;border-radius:999px!important;color:var(--ol-ink-2)!important;background:none!important}
+html[data-look="outlook"] .mail-filterbar button.active{background:var(--ol-sel)!important;color:var(--ol-ink)!important;font-weight:600!important}
+html[data-look="outlook"] .mail-filterbar button.active::after{display:none!important}
+html[data-look="outlook"] .mail-filter-hint{display:none!important}
+/* ---------- list toolbar: only select and refresh; the actions live in the ribbon ---------- */
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){
+  html[data-look="outlook"] .list-toolbar{background:var(--ol-pane)!important;border:0!important;border-bottom:1px solid var(--ol-line)!important;min-height:36px!important;padding:2px 12px!important}
+  html[data-look="outlook"] .list-toolbar :is(#tb-archive,#tb-spam,#tb-trash,#tb-read,#tb-label){display:none!important}
+}
+
+/* ---------- message rows: avatar, sender and time, subject, one line of preview ---------- */
+html[data-look="outlook"] .msg-list{background:var(--ol-pane)!important}
+html[data-look="outlook"] .message-group{background:var(--ol-pane)!important;color:var(--ol-ink-2)!important;font-size:12px!important;font-weight:600!important;
+  padding:12px 16px 4px!important;border:0!important;text-transform:none!important;letter-spacing:0!important}
+html[data-look="outlook"] .msg-row{display:grid!important;grid-template-columns:32px minmax(0,1fr)!important;align-items:start;gap:0 10px!important;
+  padding:10px 14px 10px 16px!important;min-height:0!important;border:0!important;border-bottom:1px solid var(--ol-line)!important;border-radius:0!important;
+  background:var(--ol-pane)!important;box-shadow:none!important;position:relative;color:var(--ol-ink)}
+html[data-look="outlook"] .msg-row:hover{background:var(--ol-hover)!important}
+html[data-look="outlook"] .msg-row.selected{background:var(--ol-sel)!important}
+html[data-look="outlook"] .msg-row .m-avatar{display:grid!important;place-items:center;width:32px!important;height:32px!important;font-size:12.5px;font-weight:600;margin-top:2px;grid-column:1;grid-row:1;border-radius:50%;overflow:hidden;transition:opacity .12s;
+  background:hsl(var(--h,330) 62% 86%);color:hsl(var(--h,330) 55% 26%)}
+html[data-look="outlook"][data-brightness="dark"] .msg-row .m-avatar,html[data-look="outlook"][data-brightness="medium"] .msg-row .m-avatar{background:hsl(var(--h,330) 35% 30%);color:hsl(var(--h,330) 70% 88%)}
+html[data-look="outlook"] .msg-row .m-avatar img{width:100%;height:100%;object-fit:cover}
+html[data-look="outlook"] .msg-row .m-check{position:absolute;left:18px;top:14px;opacity:0;z-index:1;width:18px;height:18px;accent-color:var(--ol-accent)}
+html[data-look="outlook"] .msg-row:hover .m-check,html[data-look="outlook"] .msg-row .m-check:checked,html[data-look="outlook"] body.selecting .msg-row .m-check{opacity:1}
+html[data-look="outlook"] .msg-row:hover .m-avatar,html[data-look="outlook"] .msg-row:has(.m-check:checked) .m-avatar,html[data-look="outlook"] body.selecting .msg-row .m-avatar{opacity:0}
+html[data-look="outlook"] .msg-row > .star{position:absolute;right:12px;bottom:10px;opacity:0;width:22px;height:22px}
+html[data-look="outlook"] .msg-row:hover > .star,html[data-look="outlook"] .msg-row > .star.on{opacity:1}
+html[data-look="outlook"] .msg-row .m-main{grid-column:2!important;grid-row:1;min-width:0;display:flex!important;flex-direction:column;align-items:stretch!important;gap:1px;text-align:left}
+html[data-look="outlook"] .msg-row .m-top{display:flex!important;align-items:baseline;justify-content:flex-start!important;gap:6px;min-width:0;width:100%}
+html[data-look="outlook"] .msg-row .m-labels{align-self:flex-start}
+html[data-look="outlook"] .msg-row .m-from{font-size:14px!important;font-weight:400;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ol-ink)}
+html[data-look="outlook"] .msg-row .m-date{font-size:12px!important;color:var(--ol-ink-2)!important;font-weight:400!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-look="outlook"] .msg-row .m-subj{font-size:13.5px!important;color:var(--ol-ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400!important;padding-right:24px}
+html[data-look="outlook"] .msg-row .m-snip{display:block!important;font-size:13px!important;color:var(--ol-ink-2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:24px}
+html[data-look="outlook"] .msg-row.unread .m-from,html[data-look="outlook"] .msg-row.unread .m-subj{font-weight:700!important}
+html[data-look="outlook"] .msg-row.unread .m-subj{color:var(--ol-accent)!important}
+html[data-look="outlook"] .msg-row.unread::before{content:"";position:absolute;left:5px;top:18px;width:6px;height:6px;border-radius:50%;background:var(--ol-accent)}
+html[data-look="outlook"] .msg-row .m-labels{margin-top:4px}
+html[data-look="outlook"] .msg-row .m-labels .lbl{font-size:11px!important;padding:1px 8px!important;background:var(--ol-hover)!important}
+html[data-look="outlook"] .msg-row .m-hover{background:var(--ol-hover)!important;border-radius:6px}
+html[data-look="outlook"] .msg-row[data-tone]{box-shadow:none!important}
+html[data-look="outlook"] .msg-row .m-flags .ui-icon{width:14px;height:14px;color:var(--ol-ink-3)}
+
+/* ---------- reading pane: clean by default; Label colour cards (View tab) brings back the coloured card ---------- */
+html[data-look="outlook"] .msg-tabs{background:var(--ol-pane)!important;border-bottom:1px solid var(--ol-line)!important}
+html[data-look="outlook"] .r-toolbar{background:var(--ol-pane)!important;border-bottom:1px solid var(--ol-line)!important;padding:4px 10px!important}
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){ html[data-look="outlook"]:is([data-mail-layout="right"],[data-mail-layout="bottom"]) #reader-bar{display:none!important} html[data-look="outlook"] .r-toolbar :is(#r-reply,#r-replyall,#r-fwd,#r-archive,#r-spam,#r-trash,#r-unread,#r-print){display:none!important} }
+html[data-look="outlook"] .reader{background:var(--ol-pane)!important}
+html[data-look="outlook"][data-label-cards="off"] .mail-card{--card:var(--ol-pane)!important;--card-ink:var(--ol-ink)!important;background:var(--ol-pane)!important;color:var(--ol-ink)!important;
+  border-radius:0!important;margin:0!important;padding:20px 24px 16px!important;animation:none}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .r-subject{font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important;line-height:1.3!important;margin:0 0 14px!important;color:var(--ol-ink)!important}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .mc-tag{transform:none;background:var(--ol-hover);color:var(--ol-ink);font-size:12px;padding:3px 10px;margin-bottom:8px}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .mc-tag::before{background:var(--t,var(--ol-accent))}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .thread-count{background:var(--ol-hover);color:var(--ol-ink-2);font-size:12px}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .thread-message{background:var(--ol-pane)!important;color:var(--ol-ink)!important;border:1px solid var(--ol-line)!important;border-radius:var(--ol-radius)!important;
+  --ink:var(--ol-ink);--ink-2:var(--ol-ink-2);--ink-3:var(--ol-ink-3)}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .thread-fold{background:var(--ol-hover);color:var(--ol-ink);border:1px solid var(--ol-line)}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .thread-actions .btn{background:var(--ol-pane)!important;color:var(--ol-ink)!important;border:1px solid var(--ol-line)!important;
+  min-height:34px!important;border-radius:6px!important;padding:0 14px!important;font-weight:600!important;transform:none!important}
+html[data-look="outlook"][data-label-cards="off"] .mail-card .thread-actions .btn:hover{background:var(--ol-hover)!important}
+html[data-look="outlook"] .reader-empty{color:var(--ol-ink-2)}
+html[data-look="outlook"] .reader-empty h2{font-size:18px;font-weight:600;color:var(--ol-ink)}
+
+/* ---------- other apps (Calendar, Contacts, Home, Settings) sit on one card, like Outlook's ---------- */
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){
+  html[data-look="outlook"] #view:not([data-route="mail"]){background:var(--ol-pane)!important;border-radius:var(--ol-radius);box-shadow:var(--ol-shadow);margin:8px 8px 8px 0;padding:0!important}
+}
+
+/* ---------- focus rings and scrollbars in the palette ---------- */
+html[data-look="outlook"] :focus-visible{outline-color:var(--ol-accent)}
+html[data-look="outlook"] *{scrollbar-color:color-mix(in srgb,var(--ol-ink-3) 55%,transparent) transparent;scrollbar-width:thin}
+
+/* ---------- phones and tablets: the app's own bottom tabs and Compose button; no ribbon ---------- */
+@media (max-width:1023px){
+  html[data-look="outlook"] #ol-ribbon{display:none!important}
+  html[data-look="outlook"] .msg-row.unread::before{display:none}
+}
+@media (max-width:1199px) and (pointer:coarse){ html[data-look="outlook"] #ol-ribbon{display:none!important} }
+/* Outlook mobile keeps rows plain; Label colour cards (View tab on a computer) brings the label tints back */
+html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-tone=""]){background:var(--ol-pane)!important;box-shadow:none!important}
+html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-tone=""]):is(.selected,:active){background:var(--ol-sel)!important}

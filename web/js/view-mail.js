@@ -8,7 +8,9 @@ const compact = ()=> !!window.matchMedia?.("(max-width:1023px), (max-width:1199p
 
 Views.mail = function(el, folder){
   const ui = App.ui;
-  document.documentElement.dataset.mailLayout=Store.state.prefs.messageLayout||'list';
+  // the Outlook look opens mail beside the list unless the person picked another reading pane (View tab)
+  const paneChosen=(()=>{ try{ return !!localStorage.getItem('dm-pane-chosen'); }catch(_){ return false; } })();
+  document.documentElement.dataset.mailLayout=document.documentElement.dataset.look==='outlook'&&!paneChosen?'right':(Store.state.prefs.messageLayout||'list');
   if(folder && folder!==ui.folder) ui.page = 0;
   ui.folder = folder || ui.folder || "inbox";
   // the address bar follows the folder, so a reload opens the same folder (Drafts stays Drafts)
@@ -24,9 +26,14 @@ Views.mail = function(el, folder){
       ${c[f.id] ? `<span class="n-count">${c[f.id]}</span>` : ""}
     </button>`;
 
+  // Outlook look: Focused / Other over the Inbox (the filters above stay one tap away in the Filter menu)
+  const outlook=document.documentElement.dataset.look==="outlook";
+  if(!outlook || ui.folder!=="inbox"){ if(ui.inboxTab) ui.inboxTab=null; }
+  else if(!ui.inboxTab) ui.inboxTab="focused";
+  const outlookTabs=()=> outlook && ui.folder==="inbox" ? `<div class="ol-inbox-tabs" role="tablist" aria-label="Inbox">${[["focused","Focused"],["other","Other"]].map(([k,n])=>`<button role="tab" data-inbox-tab="${k}" aria-selected="${ui.inboxTab===k}">${n}</button>`).join("")}</div>` : "";
   el.innerHTML = `
   <div class="mail-heading"><div><div class="mail-title-line"><h1>${esc(Mail.folderName(ui.folder))}</h1><span class="folder-total">${list.length}</span></div><p class="mail-subtitle">A little clarity for your day.</p></div><div class="mail-controls"><label><span class="sr">Sort messages</span><select id="mail-sort" aria-label="Sort messages">${[['dateDesc','Newest first'],['dateAsc','Oldest first'],['sender','Sender A–Z'],['subject','Subject A–Z']].map(([v,n])=>`<option value="${v}" ${Store.state.prefs.mailSort===v?'selected':''}>${n}</option>`).join('')}</select></label><label><span class="sr">Reading pane</span><select id="mail-layout" aria-label="Reading pane">${[['list','No split'],['right','Right of inbox'],['bottom','Below inbox']].map(([v,n])=>`<option value="${v}" ${document.documentElement.dataset.mailLayout===v?'selected':''}>${n}</option>`).join('')}</select></label></div></div>
-  <div class="mail-filterbar" aria-label="Filter messages">${[['all','All messages'],['received','Received'],['unread','Unread'],['starred','Starred'],['attachments','With attachments']].map(([key,label])=>`<button data-mail-filter="${key}" class="${(ui.quickFilter||'all')===key?'active':''}" aria-pressed="${(ui.quickFilter||'all')===key}">${label}</button>`).join('')}<span class="mail-filter-hint">Your day, in order.</span></div>
+  ${outlookTabs()}<div class="mail-filterbar" aria-label="Filter messages">${[['all','All messages'],['received','Received'],['unread','Unread'],['starred','Starred'],['attachments','With attachments']].map(([key,label])=>`<button data-mail-filter="${key}" class="${(ui.quickFilter||'all')===key?'active':''}" aria-pressed="${(ui.quickFilter||'all')===key}">${label}</button>`).join('')}<span class="mail-filter-hint">Your day, in order.</span></div>
   <div class="mail-wrap">
     <div class="folder-col">
       ${Mail.FOLDERS.map(folderBtn).join("")}
@@ -55,8 +62,12 @@ Views.mail = function(el, folder){
     </div>
   </div>`;
 
+  // Outlook look: Focused / Other and the filters sit at the top of the list card, so the reading pane lines up beside it
+  if(outlook){ const lc=el.querySelector('.list-col'); const fb=el.querySelector('.mail-filterbar'), tb=el.querySelector('.ol-inbox-tabs'); if(lc){ if(fb) lc.prepend(fb); if(tb) lc.prepend(tb); } }
+  el.querySelectorAll('[data-inbox-tab]').forEach(b=>b.addEventListener('click',()=>{ ui.inboxTab=b.dataset.inboxTab; ui.sel.clear(); ui.page=0;
+    el.querySelectorAll('[data-inbox-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b))); renderList(); }));
   el.querySelector('#mail-sort').addEventListener('change',event=>{Store.state.prefs.mailSort=event.target.value;Store.save();renderList();});
-  el.querySelector('#mail-layout').addEventListener('change',event=>{const value=event.target.value;document.documentElement.dataset.mailLayout=value;Store.state.prefs.messageLayout=value;Store.save();
+  el.querySelector('#mail-layout').addEventListener('change',event=>{const value=event.target.value;try{localStorage.setItem('dm-pane-chosen','1');}catch(_){}document.documentElement.dataset.mailLayout=value;Store.state.prefs.messageLayout=value;Store.save();
     Settings.save({ui:{readingPane:value==='list'?'off':value}}).catch(error=>App.toast(error.message));});
   const toolbarIcons={'tb-refresh':'refresh','tb-archive':'archive','tb-spam':'spam','tb-trash':'trash','tb-read':'unread','tb-label':'tag'};
   for(const [id,icon] of Object.entries(toolbarIcons)){const button=el.querySelector('#'+id);button.innerHTML=Icons.get(icon)+(id==='tb-refresh'?'':`<span>${({archive:'Archive',spam:'Spam',trash:'Delete',unread:'Read',tag:'Label'})[icon]}</span>`);button.setAttribute('aria-label',button.title);}
@@ -70,7 +81,7 @@ Views.mail = function(el, folder){
   const rank=e=>{const type=Settings.ui.inboxType;return ui.folder!=='inbox'||type==='default'?0:type==='unread'?(e.unreadCount>0?0:1):type==='starred'?(e.messages.some(m=>m.starred)?0:1):(e.important?0:1);};
   // Received: conversations with at least one message from someone else (not only mail you sent)
   const fromOthers=e=>e.messages.some(m=>String(m.from?.email||'').toLowerCase()!==String(Store.state.user.email||'').toLowerCase());
-  const visibleItems=()=>Mail.threadList(ui.folder).filter(e=>ui.quickFilter==='received'?fromOthers(e):ui.quickFilter==='unread'?e.unreadCount>0:ui.quickFilter==='starred'?e.messages.some(m=>m.starred):ui.quickFilter==='attachments'?e.hasAttachment:true)
+  const visibleItems=()=>Mail.threadList(ui.folder).filter(e=>!ui.inboxTab||(ui.inboxTab==="other")===Mail.isBulk(e)).filter(e=>ui.quickFilter==='received'?fromOthers(e):ui.quickFilter==='unread'?e.unreadCount>0:ui.quickFilter==='starred'?e.messages.some(m=>m.starred):ui.quickFilter==='attachments'?e.hasAttachment:true)
     .map((e,i)=>[rank(e),i,e]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
   ui.page=ui.page||0;
   const pageItems=()=>{const all=visibleItems(),size=Settings.pageSize(),pages=Math.max(1,Math.ceil(all.length/size));ui.page=Math.min(ui.page,pages-1);return {all,items:all.slice(ui.page*size,(ui.page+1)*size),pages,size};};

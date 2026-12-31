@@ -29,6 +29,8 @@ const isAutomatic = e=>/^(no-?reply|do-?not-?reply|notifications?|alerts?|mailer
 const hasFile = (e, ext, type)=>(e.attachments||[]).some(a=>ext.test(a.name||"") || type.test(a.type||a.mimeType||a.ct||""));
 
 const Mail = {
+  /* Outlook's Other tab: newsletters and automatic mail (no-reply, alerts, billing); everything else is Focused */
+  isBulk: e=>{ const m=e.latest||e; return isNewsletter(m)||isAutomatic(m); },
   FOLDERS, SMART,
   folderName(id){
     const f = FOLDERS.find(f=>f.id===id) || SMART.find(f=>f.id===id);

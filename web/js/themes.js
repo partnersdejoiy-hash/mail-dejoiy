@@ -226,7 +226,13 @@ const Themes = {
     const photos = THEMES.filter(t=>t.kind==="photo").map(cell).join("");
     const colors = THEMES.filter(t=>t.kind==="color").map(cell).join("");
     const scenic = THEMES.filter(t=>t.kind==="scenic").map(cell).join("");
+    const lookNow = document.documentElement.dataset.look||"outlook";
     const body = `
+      <div class="field"><label>Layout</label>
+        <div class="seg" id="pk-look">
+          <button data-look="outlook" class="${lookNow==="outlook"?"on":""}">Outlook</button><button data-look="classic" class="${lookNow==="classic"?"on":""}">Classic Dejoiy</button>
+        </div>
+        ${lookNow==="outlook"?`<p class="hint" style="margin-top:6px">In the Outlook layout a theme sets the colours; photo and animated backgrounds show in Classic Dejoiy.</p>`:""}</div>
       <div class="field"><label>Brightness (independent of theme)</label>
         <div class="seg" id="pk-bright">
           ${["light","medium","dark"].map(b=>`<button data-b="${b}" class="${p.brightness===b?"on":""}">${b[0].toUpperCase()+b.slice(1)}</button>`).join("")}
@@ -245,6 +251,7 @@ const Themes = {
       <p class="hint" style="margin-top:10px">Tip: click any theme — it applies instantly across the whole app.</p>`;
     App.dialog({title:"Themes", body, wide:true, actions:[{label:"Done", primary:true}]});
     const root = document.getElementById("dialog-root");
+    root.querySelectorAll("#pk-look [data-look]").forEach(b=>b.addEventListener("click",()=>{ window.Outlook?.setLook(b.dataset.look); Themes.openPicker(); }));
     root.querySelectorAll("[data-theme-pick]").forEach(el=>{
       const pick = ()=>{ Themes.set(el.dataset.themePick); Themes.openPicker(); };
       el.addEventListener("click", pick);
