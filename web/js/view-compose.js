@@ -142,17 +142,45 @@ Views.compose = function(el, arg){
     if(!window.Live?.enabled){files.forEach(f=>attachments.push({name:f.name,size:fmtSize(f.size)}));renderAtt();return;}
     if(attachments.length+files.length>20){App.toast('Select up to 20 attachments.');return;}
     /* The real limit comes from the mail server (encoded size of the whole message), not a fixed number. */
-    const limit=Settings.account?.limits?.attachmentBytes||15*1024*1024;
-    if(attachments.reduce((sum,a)=>sum+(a.bytes||Number(a.size)||0),0)+files.reduce((sum,f)=>sum+f.size,0)>limit){App.toast(`Attachments must total ${fmtSize(limit)} or less: that is the most the mail server can send. Share a link for bigger files.`);return;}
+    const limit=Settings.account?.limits?.attachmentBytes||25*1024*1024;
+    // Like Outlook: what fits is attached; anything bigger goes up to Dejoiy Mail and the mail carries a download link.
+    let room=limit-attachments.reduce((sum,a)=>sum+(a.bytes||Number(a.size)||0),0); const fit=[], big=[];
+    for(const f of files){ if(f.size<=room){ fit.push(f); room-=f.size; } else big.push(f); }
+    big.forEach(shareAsLink);
+    if(!fit.length) return;
     pendingFiles++;$("c-send").disabled=true;$("c-savedraft").disabled=true;
     try{
-      const added=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+      const added=await Promise.all(fit.map(file=>new Promise((resolve,reject)=>{
         const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read the attachment. Select it again.'));
         reader.onload=()=>resolve({name:file.name,size:fmtSize(file.size),bytes:file.size,type:file.type||'application/octet-stream',data:String(reader.result).split(',')[1]});reader.readAsDataURL(file);
       })));
       attachments.push(...added);renderAtt();
     }catch(error){App.toast(error.message);}finally{pendingFiles--;if(!pendingFiles){$("c-send").disabled=false;$("c-savedraft").disabled=false;}}
   });
+  /* A file too big for the mail itself: uploaded with a progress chip, then a link card goes into the message. */
+  function shareAsLink(file){
+    if(file.size>2*1024*1024*1024){ App.toast(`${file.name} is over 2 GB. Share it from a cloud drive instead.`); return; }
+    const chip=document.createElement("span"); chip.className="attach-chip is-link"; chip.textContent=`☁️ ${file.name} · uploading 0%`;
+    $("c-attachlist").appendChild(chip);
+    pendingFiles++;$("c-send").disabled=true;$("c-savedraft").disabled=true;
+    const done=()=>{ chip.remove(); pendingFiles--; if(!pendingFiles){$("c-send").disabled=false;$("c-savedraft").disabled=false;} };
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST","/api/bigfile?name="+encodeURIComponent(file.name));
+    xhr.setRequestHeader("X-CSRF-Token",window.Live.csrf);
+    xhr.upload.onprogress=e=>{ if(e.lengthComputable) chip.textContent=`☁️ ${file.name} · uploading ${Math.round(e.loaded/e.total*100)}%`; };
+    xhr.onload=()=>{
+      let out={}; try{ out=JSON.parse(xhr.responseText); }catch(_){}
+      done();
+      if(xhr.status!==200||!out.url){ App.toast(out.error||`${file.name} couldn't be uploaded. Try again.`); return; }
+      const card=document.createElement("p"); card.className="big-file";
+      card.innerHTML=`☁️ <a href="${esc(out.url)}" target="_blank" rel="noopener">${esc(out.name)}</a> <span style="color:#6b6470">(${fmtSize(out.size)}, download link)</span>`;
+      $("compose-body").appendChild(card);
+      App.toast(`${file.name} is bigger than ${fmtSize(limitNow())}, so it's shared as a download link in the message.`);
+    };
+    xhr.onerror=()=>{ done(); App.toast(`${file.name} couldn't be uploaded: check your connection and try again.`); };
+    xhr.send(file);
+  }
+  const limitNow=()=>Settings.account?.limits?.attachmentBytes||25*1024*1024;
   function renderAtt(){
     el.querySelector("#c-attachlist").innerHTML = attachments.map((a,i)=>
       `<span class="attach-chip">📎 ${esc(a.name)} <span style="color:var(--ink-3)">${esc(a.size)}</span><button data-rmatt="${i}" aria-label="Remove">×</button></span>`).join("");

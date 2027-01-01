@@ -22,6 +22,29 @@ done
 curl -fsS http://127.0.0.1:8080/api/config && echo
 systemctl is-active --quiet dmail && echo "dmail: running"
 
+echo "== Attachments: 25 MB in the mail, bigger files as a link (up to 2 GB)"
+CONF=$(grep -l "server_name mail.dejoiy.com" /etc/nginx/sites-enabled/* | head -1 || true)
+if [ -n "$CONF" ] && ! grep -q "location /api/bigfile" "$CONF"; then
+  cp "$CONF" "/root/$(basename "$CONF").bak.$(date +%s)"
+  sed -i --follow-symlinks 's/client_max_body_size 22m;/client_max_body_size 40m;/' "$CONF"
+  # the new locations go in the HTTPS block, right after its body-size line
+  sed -i --follow-symlinks '/client_max_body_size 40m;/a\
+ location /api/bigfile { client_max_body_size 2g; proxy_request_buffering off; proxy_read_timeout 3600s; proxy_send_timeout 3600s; proxy_pass http://127.0.0.1:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }\
+ location /f/ { proxy_buffering off; proxy_read_timeout 3600s; proxy_pass http://127.0.0.1:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }' "$CONF"
+  if nginx -t 2>/dev/null; then systemctl reload nginx; echo "nginx: bigger uploads on"; else cp "/root/$(ls -t /root | grep "$(basename "$CONF").bak" | head -1)" "$CONF"; echo "nginx refused the change; kept the old file"; fi
+fi
+for f in /etc/nginx/sites-enabled/dmail-custom-*.conf; do
+  [ -e "$f" ] && grep -q "client_max_body_size 22m;" "$f" && sed -i --follow-symlinks 's/client_max_body_size 22m;/client_max_body_size 40m;/' "$f" && nginx -t 2>/dev/null && systemctl reload nginx || true
+done
+if [ -x /opt/zimbra/bin/zmprov ]; then
+  # the mail server's own cap on a whole message (Zimbra's default is 10 MB, which left about 7 MB for files)
+  CUR=$(su - zimbra -c "zmprov gcf zimbraMtaMaxMessageSize" 2>/dev/null | awk '{print $2}')
+  if [ "${CUR:-0}" -lt 36700160 ] 2>/dev/null; then
+    su - zimbra -c "zmprov mcf zimbraMtaMaxMessageSize 36700160 zimbraFileUploadMaxSize 36700160 zimbraMailContentMaxSize 36700160" \
+      && su - zimbra -c "zmmtactl reload" >/dev/null 2>&1 && echo "mail server: messages up to 35 MB (25 MB of files)" || echo "mail server limit: could not change it"
+  fi
+fi
+
 echo "== Admin site ($ADMIN_HOST)"
 SERVER_IP=$(curl -fsS4 --max-time 5 https://api.ipify.org || hostname -I | awk '{print $1}')
 ADMIN_IP=$(getent ahostsv4 "$ADMIN_HOST" | awk 'NR==1{print $1}' || true)

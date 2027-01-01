@@ -7,6 +7,7 @@ import secrets
 import time
 import calendar
 import threading
+import shutil
 import sqlite3
 import ipaddress
 import socket
@@ -47,8 +48,10 @@ MAIL = 'urn:zimbraMail'
 ACCOUNT = 'urn:zimbraAccount'
 ADMIN = 'urn:zimbraAdmin'
 FOLDERS = {'inbox':'2','sent':'5','drafts':'6','spam':'4','trash':'3'}
-MAX_ATTACHMENT_BYTES=15*1024*1024
-MAX_REQUEST_BYTES=22*1024*1024
+MAX_ATTACHMENT_BYTES=25*1024*1024   # like Gmail and Outlook; bigger files go as a link (FileDrop)
+MAX_REQUEST_BYTES=36*1024*1024      # 25 MB of files, base64 in JSON
+MAX_BIGFILE_BYTES=2*1024*1024*1024  # one file shared as a link
+BIGFILE_ID=re.compile(r'[a-f0-9]{40}')
 
 def attachment_limits(message_bytes, upload_bytes):
     """What a person can really attach, from the server's own limits (Zimbra GetInfo attSizeLimit =
@@ -331,6 +334,42 @@ class MediaStore:
         if not self.dir: return self.memory.get(name)
         path=self.dir/name
         return path.read_bytes() if path.is_file() else None
+
+class FileDrop:
+    """Files too big to attach, shared as a link like Outlook's OneDrive attachments: written to disk in
+    pieces as they arrive (never held in memory), readable by anyone who has the unguessable link."""
+    def __init__(self, directory, per_account_bytes=20*1024*1024*1024):
+        self.dir=Path(directory); self.dir.mkdir(mode=0o700,parents=True,exist_ok=True); self.cap=per_account_bytes; self.lock=threading.Lock()
+    def used(self, account):
+        total=0
+        for meta in self.dir.glob('*.json'):
+            try:
+                m=json.loads(meta.read_text())
+                if m.get('owner')==account: total+=int(m.get('size',0))
+            except (OSError,ValueError): pass
+        return total
+    def save(self, account, name, mime, stream, length):
+        if not 0<length<=MAX_BIGFILE_BYTES: raise APIError('A shared file can be up to 2 GB.',413)
+        with self.lock:
+            if self.used(account)+length>self.cap: raise APIError('Your shared files are using all their space (20 GB). Delete old ones or ask your admin.',507)
+        fid=secrets.token_hex(20); part=self.dir/(fid+'.part'); left=length
+        try:
+            with open(part,'wb') as out:
+                while left:
+                    chunk=stream.read(min(1024*1024,left))
+                    if not chunk: raise APIError('The upload stopped before the whole file arrived. Try again.',400)
+                    out.write(chunk); left-=len(chunk)
+            part.rename(self.dir/fid)
+        except BaseException:
+            part.unlink(missing_ok=True); raise
+        (self.dir/(fid+'.json')).write_text(json.dumps({'owner':account,'name':name,'type':mime,'size':length,'created':int(time.time())}))
+        return fid
+    def get(self, fid):
+        if not BIGFILE_ID.fullmatch(fid or ''): return None
+        path=self.dir/fid
+        try: meta=json.loads((self.dir/(fid+'.json')).read_text())
+        except (OSError,ValueError): return None
+        return (path,meta) if path.is_file() else None
 
 AUTOMATION_OPS=('automations_get','automation_save')
 WEBHOOK_OPS=('webhooks_get','webhook_add','webhook_remove','webhook_set_active','webhook_test')
@@ -1143,7 +1182,7 @@ class Zimbra:
             except (ValueError,TypeError,binascii.Error): raise APIError('Invalid attachment data.')
             if 'data' not in item: raise APIError('Select the attachment file again.')
             total+=len(raw)
-            if total>MAX_ATTACHMENT_BYTES: raise APIError('Attachments must total 15 MB or less.')
+            if total>MAX_ATTACHMENT_BYTES: raise APIError('Attachments must total 25 MB or less. Bigger files are shared as a link.')
             name=str(item.get('name','attachment'))
             if not name or len(name)>255 or any(ord(c)<32 for c in name): raise APIError('Invalid attachment filename.')
             mime=str(item.get('type','application/octet-stream'))
@@ -2432,6 +2471,15 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError,TypeError): return self.reply(400,{'error':'Invalid request'})
             except Exception: return self.reply(502,{'error':'Mail operation failed. Try again later.'})
         path=urllib.parse.urlsplit(self.path).path
+        if path.startswith('/f/'):   # a file shared as a link: /f/<id>/<name>
+            found=self.server.files.get(path.split('/')[2]) if getattr(self.server,'files',None) and path.count('/')>=2 else None
+            if not found: return self.send_error(404)
+            fpath,meta=found
+            self.send_response(200); self.send_header('Content-Type','application/octet-stream'); self.send_header('Content-Length',str(meta['size']))
+            self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+urllib.parse.quote(meta['name'],safe=''))
+            self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Cache-Control','private, max-age=86400'); self.end_headers()
+            with open(fpath,'rb') as f: shutil.copyfileobj(f,self.wfile,1024*1024)
+            return
         if path.startswith('/media/'):
             raw=self.server.media.get(path[len('/media/'):])
             if raw is None: return self.send_error(404)
@@ -2869,7 +2917,7 @@ class Handler(SimpleHTTPRequestHandler):
                 except (ValueError,TypeError,binascii.Error): raise APIError('Invalid attachment data.')
                 if 'data' not in item: raise APIError('Select the attachment file again.')
             total+=len(raw)
-            if total>MAX_ATTACHMENT_BYTES: raise APIError('Attachments must total 15 MB or less.')
+            if total>MAX_ATTACHMENT_BYTES: raise APIError('Attachments must total 25 MB or less. Bigger files are shared as a link.')
             name=str(item.get('name') or 'attachment')
             if len(name)>255 or any(ord(c)<32 for c in name): raise APIError('Invalid attachment filename.')
             mime=str(item.get('type') or 'application/octet-stream')
@@ -4139,6 +4187,17 @@ class Handler(SimpleHTTPRequestHandler):
             origin=self.headers.get('Origin')
             custom=self.custom_host()  # a company's own verified sign-in address counts as this site, for itself only
             if not origin or origin not in (self.server.app_origin,getattr(self.server,'admin_origin',None),'https://'+custom['host'] if custom else None): raise APIError('Invalid request origin',403)
+            if self.path.startswith('/api/bigfile?'):   # a file too big to attach: the raw bytes, streamed to disk
+                sid,s=self.session()
+                if not secrets.compare_digest(self.headers.get('X-CSRF-Token',''),s['csrf']): raise APIError('Invalid request token',403)
+                if not getattr(self.server,'files',None): raise APIError('Sharing big files is not set up on this server.',503)
+                q=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                name=q.get('name',['file'])[0].strip()[:255] or 'file'
+                if any(ord(c)<32 for c in name) or '/' in name or '\\' in name: raise APIError('Invalid file name.')
+                length=int(self.headers.get('Content-Length','0') or 0)
+                fid=self.server.files.save(s['user']['email'].lower(),name,'application/octet-stream',self.rfile,length)
+                self.log('bigfile_shared',s['user']['email'],name)
+                return self.reply(200,{'url':self.server.app_origin+'/f/'+fid+'/'+urllib.parse.quote(name,safe=''),'name':name,'size':length})
             if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise APIError('JSON required',415)
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=MAX_REQUEST_BYTES: raise APIError('Request too large or empty',413)
@@ -4403,6 +4462,7 @@ def serve():
     server.mcp_key=secrets.token_bytes(32)
     server.avatars=AvatarStore(str(state_dir/'avatars.sqlite') if state_dir else None)
     server.media=MediaStore(str(state_dir/'media') if state_dir else None)
+    server.files=FileDrop(state_dir/'files') if state_dir else None
     if server.zimbra:
         server.zimbra.media_prefix=server.app_origin+'/media/'; server.zimbra.app_url=server.app_origin
         if server.joi_url.startswith('https://'): server.zimbra.joi_images=joi_image_rule(server.joi_url)

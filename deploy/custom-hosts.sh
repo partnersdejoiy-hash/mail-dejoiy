@@ -33,7 +33,9 @@ server { listen 443 ssl; listen [::]:443 ssl; server_name $host;
   ssl_certificate /etc/letsencrypt/live/$host/fullchain.pem;
   ssl_certificate_key /etc/letsencrypt/live/$host/privkey.pem;
   add_header Strict-Transport-Security "max-age=31536000" always;
-  client_max_body_size 22m;
+  client_max_body_size 40m;
+  location /api/bigfile { client_max_body_size 2g; proxy_request_buffering off; proxy_read_timeout 3600s; proxy_send_timeout 3600s;
+    proxy_pass $APP; proxy_set_header Host \$host; proxy_set_header X-Real-IP \$remote_addr; proxy_set_header X-Forwarded-Proto https; }
   location / { proxy_pass $APP; proxy_set_header Host \$host; proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header X-Forwarded-For \$remote_addr; proxy_set_header X-Forwarded-Proto https; proxy_read_timeout 120s; } }
 NGINX
