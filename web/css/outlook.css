@@ -196,6 +196,9 @@ html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-
   html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"],[data-route="today"]) #view{margin-left:0}
 }
 html[data-look="outlook"] .cal{max-width:none;padding:12px 16px 16px;height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+/* whatever doesn't fit scrolls; only the hour grid keeps its own scroller */
+html[data-look="outlook"] .cal{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html[data-look="outlook"] .cal-body:not(:has(.cal-tg)){flex:none}
 html[data-look="outlook"] .cal-head{margin-bottom:10px}
 html[data-look="outlook"] .cal-title h1{font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important}
 html[data-look="outlook"] .cal-seg{background:var(--ol-canvas);border:1px solid var(--ol-line);border-radius:6px;padding:2px}
