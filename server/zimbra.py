@@ -269,6 +269,7 @@ IMAGE_MAGIC = {'png':lambda b:b.startswith(b'\x89PNG\r\n\x1a\n'),'jpeg':lambda b
     'gif':lambda b:b[:6] in (b'GIF87a',b'GIF89a'),'webp':lambda b:b[:4]==b'RIFF' and b[8:12]==b'WEBP'}
 IMAGE_EXT = {'png':'png','jpeg':'jpg','gif':'gif','webp':'webp'}
 IMAGE_MIME = {'png':'image/png','jpg':'image/jpeg','gif':'image/gif','webp':'image/webp'}
+PREVIEW_MIME = {**IMAGE_MIME,'jpeg':'image/jpeg','pdf':'application/pdf'}
 def decode_image(value, kinds, limit, what):
     """A data: URL whose bytes really are one of the allowed raster formats (never SVG)."""
     match=re.fullmatch(r'data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})',value) if isinstance(value,str) and len(value)<=limit*4//3+64 else None
@@ -2469,9 +2470,12 @@ class Handler(SimpleHTTPRequestHandler):
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                     raw=self.server.zimbra.download(s['token'],query.get('mid',[''])[0],query.get('part',[''])[0])
                     name=query.get('name',['attachment'])[0]
-                    self.send_response(200); self.send_header('Content-Type','application/octet-stream')
-                    self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+urllib.parse.quote(name,safe=''))
-                    self.send_header('Cache-Control','no-store'); self.send_header('Content-Length',str(len(raw)))
+                    # ?inline=1 shows photos and PDFs in the app (preview); never SVG/HTML, which could run script
+                    kind=PREVIEW_MIME.get(name.rsplit('.',1)[-1].lower()) if '.' in name and query.get('inline',[''])[0]=='1' else None
+                    self.send_response(200); self.send_header('Content-Type',kind or 'application/octet-stream')
+                    self.send_header('Content-Disposition',('inline' if kind else 'attachment')+"; filename*=UTF-8''"+urllib.parse.quote(name,safe=''))
+                    self.send_header('X-Content-Type-Options','nosniff')
+                    self.send_header('Cache-Control','private, max-age=3600' if kind else 'no-store'); self.send_header('Content-Length',str(len(raw)))
                     self.end_headers(); self.wfile.write(raw); return
                 if self.path=='/api/admin':
                     client,token,scope=self.admin_session(s)

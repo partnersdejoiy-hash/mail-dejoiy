@@ -193,6 +193,7 @@ Views.compose = function(el, arg){
   let picked = restored?.data?.label || "";
   const autoLabel = ()=>{ const t=window.MailTone?.autoTone({subject:$("c-subj").value, body:$("compose-body").innerHTML})||""; return {tone:t, name:window.MailTone?.toneName(t)||""}; };
   const drawLabels = ()=>{
+    if(!$("c-labels")) return;   // composer already closed
     const a = autoLabel(), tone = n => PRESETS.find(([x])=>x===n)?.[1] || window.MailTone?.labelTone(n) || "";
     $("c-labels").innerHTML = `<button type="button" role="radio" class="c-pill" data-label="" data-tone="${a.tone}" aria-checked="${!picked}">✨ Auto${a.name?" · "+esc(a.name):""}</button>`
       + [...PRESETS.map(([n])=>n), ...own].map(n=>`<button type="button" role="radio" class="c-pill" data-label="${esc(n)}" data-tone="${tone(n)}" aria-checked="${picked===n}">${esc(n)}</button>`).join("");
@@ -302,7 +303,7 @@ Views.compose = function(el, arg){
     if(snap===lastSaved) return;
     if(saving) return saving;
     $("c-status").textContent="Saving…";
-    saving=Mail.saveDraft(Object.assign(d,{id:draftId})).then(em=>{ draftId=em.id; lastSaved=snap; if($("c-status")) $("c-status").textContent="Draft saved " + new Date().toLocaleTimeString(); if(!quiet) App.toast("Saved to Drafts."); App.refreshNav(); })
+    saving=Promise.resolve().then(()=>Mail.saveDraft(Object.assign(d,{id:draftId}))).then(em=>{ draftId=em.id; lastSaved=snap; if($("c-status")) $("c-status").textContent="Draft saved " + new Date().toLocaleTimeString(); if(!quiet) App.toast("Saved to Drafts."); App.refreshNav(); })
       .catch(error=>{ if($("c-status")) $("c-status").textContent="Not saved: "+error.message; App.toast("Draft not saved: "+error.message); })
       .finally(()=>{ saving=null; });
     return saving;

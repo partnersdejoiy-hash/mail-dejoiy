@@ -346,7 +346,7 @@ Views.mail = function(el, folder){
         ${Profile.isJoi(m.from.email)?`<p class="ai-note"><span aria-hidden="true">&#129302;</span> Joi is an AI. It can make mistakes.</p>`:""}
         ${riskNote(m.risk)}
         ${(m.labels||[]).length?`<div class="thread-labels">${m.labels.map(chip).join(" ")}</div>`:""}
-        ${(m.attachments||[]).length ? `<div class="thread-attachments">${m.attachments.map(a=>window.Live?.enabled && a.mid && a.part?`<a class="attach-chip" href="/api/attachment?mid=${encodeURIComponent(a.mid)}&amp;part=${encodeURIComponent(a.part)}&amp;name=${encodeURIComponent(a.name)}" download>📎 ${esc(a.name)} <span style="color:var(--ink-3)">${esc(a.size)} bytes</span></a>`:`<span class="attach-chip">📎 ${esc(a.name)} <span style="color:var(--ink-3)">${esc(a.size)}</span></span>`).join("")}</div>`:""}
+        ${AttachPreview.html(m.attachments)}
         <div class="r-body${m.risk?.level==="phishing"?" links-off":""}">${m.body}</div>
       </div>
     </article>`;
@@ -396,7 +396,7 @@ Views.mail = function(el, folder){
     Profile.brandLogos(readerEl);
     readerEl.scrollTop = 0;
     // measure once the pane is laid out (it may still be hidden while it opens), and again after images settle
-    requestAnimationFrame(()=>{ ownDesign(readerEl); fitMail(readerEl); }); setTimeout(()=>{ ownDesign(readerEl); fitMail(readerEl); }, 400);
+    AttachPreview.bind(readerEl); requestAnimationFrame(()=>{ ownDesign(readerEl); fitMail(readerEl); }); setTimeout(()=>{ ownDesign(readerEl); fitMail(readerEl); }, 400);
     const foldBtn=readerEl.querySelector("#thread-fold");
     if(foldBtn) foldBtn.addEventListener("click", ()=>{ ui.unfolded=true; renderReader(); });
     readerEl.querySelectorAll(".thread-message").forEach(article=>{
@@ -479,7 +479,7 @@ function listName(thread){
 
 /* The phone's Back button closes an open conversation instead of leaving the app. */
 window.addEventListener("popstate", ()=>{
-  if(document.body.classList.contains("reader-open") && !(history.state&&history.state.dmailReader) && App.ui._mail) App.ui._mail.closeReader();
+  if(document.body.classList.contains("reader-open") && !document.querySelector(".att-view") && !(history.state&&history.state.dmailReader) && App.ui._mail) App.ui._mail.closeReader();
 });
 
 /* Gmail trims the quoted history at the end of a reply behind a "•••" button. Only a trailing
