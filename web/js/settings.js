@@ -58,8 +58,7 @@ const Settings = {
   apply(){
     const body = document.body, root = document.documentElement, ui = this.ui, mb = this.mailbox;
     body.classList.toggle("density-compact", ui.density==="compact");
-    // the Outlook look has one phone layout on every phone (iPhone and Android alike); "Colourful" belongs to the classic look
-    root.dataset.appLook = ui.appLook==="colourful" && root.dataset.look==="classic" ? "colourful" : "clean";
+    root.dataset.appLook = ui.appLook==="colourful" ? "colourful" : "clean";   // a choice per mailbox, in both looks
     if(root.dataset.phoneBg !== (ui.phoneBg==="on"?"on":"off") && window.Themes && document.getElementById("bg")) Themes.apply();   // the phone background was switched
     body.classList.toggle("no-snippets", mb.snippets===false);
     body.classList.toggle("labels-text", ui.buttonLabels==="text");
