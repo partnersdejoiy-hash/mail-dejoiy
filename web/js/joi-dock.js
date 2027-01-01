@@ -32,6 +32,7 @@ async function load(){
 
 /* What the person sees right now, so Joi can read their mail when asked ("check my latest email").
    It stays in this browser and goes only to Joi, with the message they send her. */
+let focus = null;   // the conversation "Ask Joi" was pressed on
 const text = html => { const d=document.createElement("div"); d.innerHTML=String(html||""); return (d.textContent||"").replace(/\s+/g," ").trim(); };
 const when = ts => { try{ return new Date(ts).toLocaleString(); }catch(_){ return ""; } };
 function mailContext(){
@@ -39,9 +40,12 @@ function mailContext(){
   const line=(m,len)=>`- ${when(m.date)} | from ${m.from?.name||""} <${m.from?.email||""}> | to ${(m.to||[]).join(", ")} | "${m.subject||"(no subject)"}"${m.read?"":" [unread]"}${m.hasAttachment?" [attachment]":""}\n  ${text(m.body).slice(0,len)}`;
   const inbox=(st.emails||[]).filter(m=>m.folder==="inbox").sort((a,b)=>b.date-a.date);
   const sent=(st.emails||[]).filter(m=>m.folder==="sent").sort((a,b)=>b.date-a.date);
-  const open=window.App?.ui?.activeTab ? Mail.get(App.ui.activeTab) : null;
+  const openId=window.App?.ui?.activeTab, open=openId ? Mail.get(openId) : null;
   const parts=[`Signed in to Dejoiy Mail as ${me.name||""} <${me.email||""}>. Now: ${when(Date.now())}.`];
-  if(open) parts.push("THE MAIL THEY HAVE OPEN:\n"+line(open,4000));
+  // "Ask Joi" under a summary: that conversation comes first, whole, so she already knows what they mean
+  if(focus && openId && openId!==focus.id && !focus.ids.includes(openId)) focus=null;
+  if(focus) parts.push(`THEY PRESSED "ASK JOI" ON THIS EMAIL CONVERSATION. Anything they say about "this mail", "it", "him/her", a reply or a follow-up means this conversation; answer from it without asking which email.\nSubject: ${focus.subject}\n\n${focus.text.slice(-7000)}`+(focus.summary?`\n\nYOUR SUMMARY OF IT (already shown to them):\n${focus.summary}`:""));
+  else if(open) parts.push("THE MAIL THEY HAVE OPEN:\n"+line(open,4000));
   parts.push(`INBOX, newest first (${inbox.length} messages, ${inbox.filter(m=>!m.read).length} unread):\n`+inbox.slice(0,15).map((m,i)=>line(m,i<3?1500:200)).join("\n"));
   if(sent.length) parts.push("RECENTLY SENT:\n"+sent.slice(0,5).map(m=>line(m,200)).join("\n"));
   return parts.join("\n\n").slice(0,12000);
@@ -52,7 +56,8 @@ setInterval(()=>{ if(ready && document.visibilityState==="visible") share(); }, 
 
 window.JoiDock = {
   avatar: "/assets/brand/joi-profile.webp?v=10",
-  async open(){
+  async open(about){
+    if(about && about.text) focus = {id:about.id, ids:about.ids||[], subject:about.subject||"", text:about.text, summary:about.summary||""};
     try{ await load(); share(); window.Joi.open(); }
     catch(e){ App.toast(e.message); }
   },

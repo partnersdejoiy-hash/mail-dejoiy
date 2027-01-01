@@ -17,7 +17,8 @@ async function apiBase(){
 
 const plain = html => { const d=document.createElement("div"); d.innerHTML=String(html||"");
   d.querySelectorAll("blockquote, .gmail_quote, style, script").forEach(n=>n.remove());   // earlier replies are in the thread already
-  return (d.textContent||"").replace(/\s+/g," ").trim(); };
+  d.querySelectorAll("br,p,div,li,tr,h1,h2,h3,h4").forEach(n=>n.append("\n"));   // keep lines apart ("Hi!" and the next line)
+  return (d.textContent||"").replace(/[ \t\u00a0]+/g," ").replace(/ *\n[\s]*/g,"\n").trim(); };
 function threadText(messages){
   const out = messages.map(m=>`From: ${m.from?.name||""} <${m.from?.email||""}>\nDate: ${new Date(m.date).toLocaleString()}\nSubject: ${m.subject||"(no subject)"}\n${plain(m.body).slice(0,6000)}`);
   return out.join("\n\n---\n\n").slice(-12000);
@@ -73,7 +74,7 @@ window.JoiSummary = {
         ${state==="done"?`<div class="js-foot"><small>Joi is an AI. It can make mistakes.</small><span><button type="button" class="btn sm" data-js-copy>Copy</button><button type="button" class="btn sm" data-js-ask>Ask Joi</button><button type="button" class="btn sm" data-js-again aria-label="Summarise again">↻</button></span></div>`:""}
         ${state==="error"?`<div class="js-foot"><span><button type="button" class="btn sm" data-js-again>Try again</button></span></div>`:""}`;
       box.querySelector("[data-js-copy]")?.addEventListener("click", ()=> navigator.clipboard.writeText(cache.get(threadId)||"").then(()=>App.toast("Summary copied."),()=>App.toast("Couldn't copy.")));
-      box.querySelector("[data-js-ask]")?.addEventListener("click", ()=> window.JoiDock?.open());
+      box.querySelector("[data-js-ask]")?.addEventListener("click", ()=> window.JoiDock?.open({id:threadId, ids:messages.map(m=>m.id), subject:messages[0]?.subject||"", text:threadText(messages), summary:cache.get(threadId)||""}));
       box.querySelector("[data-js-again]")?.addEventListener("click", ()=>{ cache.delete(threadId); run(); });
     };
     const run = async ()=>{
