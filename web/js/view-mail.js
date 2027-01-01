@@ -371,6 +371,7 @@ Views.mail = function(el, folder){
     readerEl.innerHTML = `<div class="mail-card" data-tone="${t}">
       ${t?`<span class="mc-tag">${toneName(t)}</span>`:""}
       <div class="r-subject">${esc(e.subject)}${thread?.count>1?` <span class="thread-count">${thread.count} messages</span>`:""}</div>
+      ${window.JoiSummary && !Profile.isJoi(e.from?.email) ? JoiSummary.html() : ""}
       ${(c=>c?`<div class="code-card"><span>Code requested</span><b>${c}</b><button class="btn" data-code="${c}">Copy code</button><small>Found in this email. Never share a code with anyone who asks for it.</small></div>`:"")(codeOf(e))}
       <div class="thread-messages">${messages.map((m,i)=>{
         if(fold.length && i===1) return `<button class="thread-fold" id="thread-fold"><span>${fold.length}</span> older messages</button>`;
@@ -382,6 +383,7 @@ Views.mail = function(el, folder){
           return !many ? one : Settings.ui.defaultReply==="replyall" ? all+one : one+all; })()}
         <button class="btn" data-treply="forward">${Icons.get("forward")} Forward</button>
       </div></div>`;
+    window.JoiSummary?.bind(readerEl, thread?.id||e.id, messages);
     readerEl.querySelectorAll(".r-body").forEach(foldQuote);
     Profile.brandLogos(readerEl);
     readerEl.scrollTop = 0;
