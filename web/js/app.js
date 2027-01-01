@@ -44,6 +44,13 @@ const App = {
     try{
       if(r==="today") Views.today(el);
       else if(r==="mail") Views.mail(el, a||undefined);
+      else if(r==="read"){   // a conversation in its own window (double-click in the list)
+        const [folder,id]=String(a||"").split(":").map(x=>{ try{ return decodeURIComponent(x); }catch(_){ return x; } });
+        document.body.classList.add("popout-read");
+        Views.mail(el, folder||"inbox");
+        const show=()=>{ if(Mail.get(id)){ this.ui._mail?.openTab(id); const t=Mail.get(id); document.title=(t.subject||"Mail")+" · Dejoiy Mail"; return true; } return false; };
+        if(!show()){ let n=0; const t=setInterval(()=>{ if(show()||++n>40){ clearInterval(t); if(n>40) el.innerHTML=`<div class="empty-note">This mail isn't here any more. It may have been moved or deleted.</div>`; } },250); }
+      }
       else if(r==="compose") Views.compose(el, a||"new");
       else if(r==="calendar") Views.calendar(el);
       else if(r==="contacts") Views.contacts(el);

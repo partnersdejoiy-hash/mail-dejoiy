@@ -353,3 +353,10 @@ html[data-look="outlook"][data-scenic="true"] #topbar{background:rgba(20,14,22,.
   html[data-look="outlook"][data-scenic="true"] #bottomnav button{color:var(--ol-ink-2)!important;text-shadow:none}
   html[data-look="outlook"][data-scenic="true"] #bottomnav button:is(.active,[aria-current="page"]){color:var(--ol-accent)!important}
 }
+
+/* a conversation popped out into its own window: just the mail, full size */
+body.popout-read :is(#topbar,#ol-ribbon,#app-rail,#sidebar,#bottomnav,.list-col,.mail-heading,.mail-filterbar,#reader-bar .reader-back,.shine-bubble,.fab){display:none!important}
+body.popout-read #view{margin:0!important;padding:12px!important}
+body.popout-read .reader-col{width:100%!important;max-width:none!important;flex:1!important}
+body.popout-read #reader-bar{display:flex!important}
+body.popout-read #msg-tabs{display:none!important}

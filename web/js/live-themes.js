@@ -207,7 +207,9 @@ const LiveThemes={
     const frame=t=>{c.clearRect(0,0,state.w,state.h);scene.draw(c,state.w,state.h,t,state.s);};
     // phones draw 15 frames a second (computers 30): smooth enough to look alive, light enough for taps and scrolling
     const gap=matchMedia("(pointer:coarse)").matches?66:33;
-    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<gap)return;state.last=now;frame((now-state.t0)/1000);};
+    // on a phone an open mail or the composer covers the whole screen: the scene rests until you come back
+    const covered=()=>gap>33&&(document.body.classList.contains("reader-open")||document.body.dataset.route==="compose");
+    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<gap||covered())return;state.last=now;frame((now-state.t0)/1000);};
     state.onResize=()=>{if(size())frame((performance.now()-state.t0)/1000);};
     size();window.addEventListener("resize",state.onResize);
     if(reduced())frame(8);else state.raf=requestAnimationFrame(loop);

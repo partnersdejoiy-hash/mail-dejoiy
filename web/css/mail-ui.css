@@ -395,3 +395,22 @@ html[data-scenic="true"] .home :is(.home-head h1,.home-head p,.home-row h2){colo
 @media (prefers-reduced-motion:reduce){.js-dots i{animation:none}}
 @media (prefers-color-scheme:dark){html[data-brightness="dark"] .joi-sum-box{background:#242026;color:#f1edf2}}
 .joi-sum-btn[hidden],.joi-sum-box[hidden]{display:none}
+
+/* Page colour in compose (like Outlook's Page Color) */
+.c-page-btn{display:inline-grid;place-items:center}
+.c-page-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(18,18,18,.35);background:#fff;box-shadow:inset 0 0 0 2px #fff}
+#compose-body.has-page{border-radius:12px;padding:20px!important;transition:background-color .2s ease}
+.c-page-pop{position:fixed;z-index:200;background:var(--surface,#fff);color:var(--ink,#1d1a1f);border:1px solid var(--line,#e6e1e6);border-radius:12px;padding:12px;
+  box-shadow:0 8px 28px rgba(18,18,18,.18);display:grid;gap:10px;width:220px}
+.c-page-pop b{font-size:13px}
+.c-page-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.c-swatch{width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(18,18,18,.2);cursor:pointer}
+.c-swatch.on{outline:2px solid var(--accent,#e0287a);outline-offset:2px}
+.c-swatch:focus-visible{outline:2px solid var(--accent,#e0287a);outline-offset:2px}
+.c-page-own{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-2,#5b5560)}
+.c-page-own input{width:36px;height:28px;border:0;padding:0;background:none;cursor:pointer}
+.r-body .mail-html img{max-width:100%;height:auto}
+/* a dark designed mail must not turn the sender line (on its own light card) white */
+html .reader .thread-message.own-design .tm-head{--ink:#1d2637;--ink-2:#4c5871;--ink-3:#6b7489;color:#1d2637}
+html:is([data-brightness="dark"],[data-brightness="medium"]) .reader .thread-message.own-design .tm-head{--ink:#eef2fa;--ink-2:#c3cbdf;--ink-3:#93a0bb;color:#eef2fa}
+.msg-row{content-visibility:auto;contain-intrinsic-size:auto 92px}

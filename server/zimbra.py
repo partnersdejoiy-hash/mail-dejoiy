@@ -908,11 +908,17 @@ def label_tone(label):
     for pattern,key,colour,name in LABEL_TONES:
         if label and re.search(pattern,label,re.I): return key,colour,name
     return 'mail','#FF4FA3',''
-def email_template(inner, label, app_url):
+def page_ink(colour):
+    """Readable text on a page colour: white on dark pages, near-black on light ones."""
+    n=int(colour[1:],16); lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255
+    return '#FFFFFF' if lum<0.55 else '#1D1B20'
+def email_template(inner, label, app_url, page=''):
     """Outgoing mail: an animated :D banner in the label colour, the message, and a Dejoiy Mail footer.
     The banner and logo are images, so dark-mode mail apps cannot recolour them; tables and inline
     styles only, because that is all most mail apps keep."""
     key,colour,name=label_tone(label); app=html.escape(app_url,quote=True)
+    page=page if re.fullmatch(r'#[0-9A-Fa-f]{6}',page or '') else ''   # the page colour the writer picked (Outlook's Page Color)
+    sheet,ink=(page,page_ink(page)) if page else ('#FFFFFF','#1D1B20')
     own='' if not label or label.lower()==name.lower() else (f'<p style="margin:0 0 14px;font:700 12px/1.4 Arial,Helvetica,sans-serif;'
         f'letter-spacing:.04em;text-transform:uppercase;color:#6B6670">Label · {html.escape(label)}</p>')
     return (f'<div data-dejoiy-mail style="margin:0;padding:20px 10px;background:#F6F3F7">'
@@ -920,8 +926,8 @@ def email_template(inner, label, app_url):
         f'<tr><td style="background:{colour};border:3px solid #121212;border-bottom:0;border-radius:24px 24px 0 0;line-height:0;font-size:0;overflow:hidden">'
         f'<a href="{app}"><img src="{app}/assets/mail/banner-{key}.gif" width="594" alt="{html.escape(name or "Dejoiy Mail")}" '
         f'style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0"></a></td></tr>'
-        f'<tr><td style="background:#FFFFFF;border:3px solid #121212;border-top:0;border-radius:0 0 24px 24px;padding:26px 28px 30px;'
-        f'color:#1D1B20;font:16px/1.6 Arial,Helvetica,sans-serif">{own}{inner}</td></tr>'
+        f'<tr><td bgcolor="{sheet}" style="background:{sheet};border:3px solid #121212;border-top:0;border-radius:0 0 24px 24px;padding:26px 28px 30px;'
+        f'color:{ink};font:16px/1.6 Arial,Helvetica,sans-serif">{own}{inner}</td></tr>'
         f'<tr><td align="center" style="padding:26px 8px 6px">'
         f'<a href="{app}" style="text-decoration:none"><img src="{app}/assets/mail/footer-logo.png" alt="Dejoiy Mail" width="160" '
         f'style="display:block;width:160px;height:auto;border:0;margin:0 auto 10px"></a>'
@@ -1165,7 +1171,7 @@ class Zimbra:
                 markup=joi_template(markup,self.app_url)
             else:
                 text+='\n\n--\nThis mail is being sent using Dejoiy Mail: '+self.app_url
-                markup=email_template(markup,label,self.app_url)
+                markup=email_template(markup,label,self.app_url,str(data.get('pageColour') or ''))
         part=node(MAIL,'mp',{'ct':'text/plain'}); part.append(node(MAIL,'content',text=text)); alternative.append(part)
         part=node(MAIL,'mp',{'ct':'text/html'}); part.append(node(MAIL,'content',text=markup)); alternative.append(part)
         m.append(alternative)

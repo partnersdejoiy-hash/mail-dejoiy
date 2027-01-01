@@ -78,6 +78,7 @@ Views.compose = function(el, arg){
     <div class="c-row c-labels"><span class="c-lab">Label</span><div class="c-label-pills" id="c-labels" role="radiogroup" aria-label="Label"></div></div>
     <div class="fmt-bar" role="toolbar" aria-label="Formatting">
       ${[["bold","B"],["italic","I"],["underline","U"],["strikeThrough","S"],["insertUnorderedList","• List"],["insertOrderedList","1. List"],["createLink","🔗"]].map(([c,l])=>`<button class="icon-btn sm" data-fmt="${c}" title="${c}"><b>${l}</b></button>`).join("")}
+      <button class="icon-btn sm c-page-btn" id="c-page" type="button" title="Page colour" aria-label="Page colour" aria-haspopup="true"><span class="c-page-dot"></span></button>
       <span style="flex:1"></span>
       ${Settings.ui.templates?`<button class="btn sm ghost" id="c-templates" type="button">${Icons.get("note")} Templates</button>`:""}
       <label class="icon-btn sm" title="Attach files" style="cursor:pointer">${Icons.get("paperclip")}<input type="file" id="c-files" multiple class="sr"></label>
@@ -201,7 +202,28 @@ Views.compose = function(el, arg){
   let labelTimer; const relabel=()=>{ if(picked) return; clearTimeout(labelTimer); labelTimer=setTimeout(drawLabels,400); };
   $("c-subj").addEventListener("input",relabel); $("compose-body").addEventListener("input",relabel);
   drawLabels();
-  const collect = ()=>({ label:chosenLabel(), important:chosenLabel()==="Important", to:chips.to.value(), cc:chips.cc.value(), bcc:chips.bcc.value(), subject:$("c-subj").value,
+  /* Page colour, like Outlook's Design → Page Color: the message is written on it and sent on it. */
+  const PAGES=[["","None (white)"],["#FFE3F0","Dejoiy pink"],["#FFF3C4","Sunshine"],["#DCF8E8","Mint"],["#E0EDFF","Sky"],["#EEE5FF","Lilac"],["#FFE7D6","Peach"],["#F1EDE6","Paper"],["#1D1320","Night"]];
+  let pageColour = restored?.data?.pageColour || "";
+  const inkFor = c => { const n=parseInt(c.slice(1),16), l=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255; return l<0.55?"#FFFFFF":"#1D1B20"; };
+  const paintPage = ()=>{ const body=$("compose-body");
+    if(pageColour){ body.style.setProperty("background",pageColour,"important"); body.style.setProperty("color",inkFor(pageColour),"important"); }
+    else { body.style.removeProperty("background"); body.style.removeProperty("color"); }
+    body.classList.toggle("has-page",!!pageColour); el.querySelector(".c-page-dot").style.background=pageColour||"#fff"; };
+  el.querySelector("#c-page").addEventListener("click", ev=>{
+    const btn=ev.currentTarget; document.querySelector(".c-page-pop")?.remove();
+    const pop=document.createElement("div"); pop.className="c-page-pop"; pop.setAttribute("role","dialog"); pop.setAttribute("aria-label","Page colour");
+    pop.innerHTML=`<b>Page colour</b><div class="c-page-grid">${PAGES.map(([c,n])=>`<button type="button" class="c-swatch${c===pageColour?" on":""}" data-page="${c}" title="${n}" aria-label="${n}" style="background:${c||"#fff"}"></button>`).join("")}</div>
+      <label class="c-page-own">More colours <input type="color" value="${pageColour||"#ffe3f0"}" aria-label="Pick any colour"></label>`;
+    document.body.appendChild(pop);
+    const r=btn.getBoundingClientRect(); pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6)+"px"; pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left-pop.offsetWidth/2+r.width/2))+"px";
+    const set=c=>{ pageColour=c; paintPage(); pop.remove(); };
+    pop.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>set(b.dataset.page)));
+    pop.querySelector("input[type=color]").addEventListener("change",e=>set(e.target.value.toUpperCase()));
+    setTimeout(()=>document.addEventListener("pointerdown",function off(e){ if(!pop.contains(e.target)){ pop.remove(); document.removeEventListener("pointerdown",off); } }),0);
+  });
+  paintPage();
+  const collect = ()=>({ label:chosenLabel(), pageColour, important:chosenLabel()==="Important", to:chips.to.value(), cc:chips.cc.value(), bcc:chips.bcc.value(), subject:$("c-subj").value,
     body:$("compose-body").innerHTML, inReplyTo:draft.inReplyTo||"", origId:draft.origId||"", replyType:draft.replyType||"", attachments:[...attachments] });
 
   /* The default text style (Settings → General) travels with the message, so the recipient sees it too. */

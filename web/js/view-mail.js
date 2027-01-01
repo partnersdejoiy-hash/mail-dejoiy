@@ -176,6 +176,8 @@ Views.mail = function(el, folder){
         open();
       });
       row.addEventListener("keydown", async ev=>{ if(ev.target===row&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();open();} });
+      // like Outlook: double-click opens the conversation in its own window (computers only)
+      row.addEventListener("dblclick", ev=>{ if(ev.target.closest("input,button")||compact()||ui.folder==="drafts") return; popOut(row.dataset.latestId); });
       bindHold(row); if(ui.folder==="inbox") bindSwipe(row);
     });
   };
@@ -255,6 +257,10 @@ Views.mail = function(el, folder){
     const thread=Mail.getThread(Mail.threadId(id));
     ui.fresh=new Set((thread?.messages||[]).filter(m=>!m.read).map(m=>m.id)); ui.unfolded=false;
     await Mail.setRead(thread?.ids||[id], true);
+  }
+  function popOut(id){
+    const w=window.open(location.pathname+"#/read:"+encodeURIComponent(ui.folder)+":"+encodeURIComponent(id),"dm-read-"+id,"popup,width=960,height=860");
+    if(!w) App.toast("Your browser blocked the new window. Allow pop-ups for Dejoiy Mail.");
   }
   async function openTab(id){
     if(!Store.state.prefs.messageTabs) ui.tabs=[];
@@ -388,7 +394,7 @@ Views.mail = function(el, folder){
     Profile.brandLogos(readerEl);
     readerEl.scrollTop = 0;
     // measure once the pane is laid out (it may still be hidden while it opens), and again after images settle
-    requestAnimationFrame(()=>ownDesign(readerEl)); setTimeout(()=>ownDesign(readerEl), 400);
+    requestAnimationFrame(()=>{ ownDesign(readerEl); fitMail(readerEl); }); setTimeout(()=>{ ownDesign(readerEl); fitMail(readerEl); }, 400);
     const foldBtn=readerEl.querySelector("#thread-fold");
     if(foldBtn) foldBtn.addEventListener("click", ()=>{ ui.unfolded=true; renderReader(); });
     readerEl.querySelectorAll(".thread-message").forEach(article=>{
@@ -438,7 +444,8 @@ Views.mail = function(el, folder){
       {label:"↩ Reply", fn:()=>App.go("compose:reply:"+e.id)},{label:"↩↩ Reply all", fn:()=>App.go("compose:replyall:"+e.id)},
       {label:"↪ Forward", fn:()=>App.go("compose:forward:"+e.id)},{sep:true},{label:"🚫 Report spam", fn:spam},
       ...(window.Live?.enabled && e.from?.email && e.from.email.toLowerCase()!==me() ? [{label:"⛔ Block "+e.from.email, fn:()=>Views.blockSender(e.from.email).catch(error=>App.toast(error.message))}] : []),
-      {label:"🖨️ Print", fn:()=>window.print()}]));
+      {label:"🖨️ Print", fn:()=>window.print()},
+      ...(compact()?[]:[{label:"↗ Open in new window", fn:()=>popOut(e.id)}])]));
   }
   renderTabs(); renderReader();
   if(ui.activeTab && Mail.get(ui.activeTab))document.body.classList.add("reader-open");
@@ -527,6 +534,15 @@ function mailBackground(article){
     level=wide.flatMap(x=>[...x.children]);
   }
   return [255,255,255];  // a designed mail without its own colour is drawn on white
+}
+/* A designed mail (a 600px newsletter) on a phone: shrink the whole design to the screen, like the Gmail
+   and Outlook apps, instead of making you scroll sideways. Plain mails already wrap and are left alone. */
+function fitMail(readerEl){
+  readerEl.querySelectorAll(".r-body .mail-html").forEach(box=>{
+    box.style.zoom="";
+    const room=box.clientWidth, need=box.scrollWidth;
+    if(room>0 && need>room+4) box.style.zoom=String(Math.max(0.45, room/need));
+  });
 }
 function ownDesign(readerEl){
   const set=(el,rgb)=>{
