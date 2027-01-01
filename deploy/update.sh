@@ -91,6 +91,9 @@ echo "*/2 * * * * root SES_DOMAINS_FILE=$SES_FILE bash $APP/deploy/outgoing-mail
 SES_DOMAINS_FILE="$SES_FILE" bash "$APP/deploy/outgoing-mail.sh" || true
 [ -f /etc/dmail/ses-relay ] || echo "Every domain still sends through SES. To keep SES for Dejoiy's domains only: bash $APP/deploy/outgoing-mail.sh --switch"
 
+echo "== Mailbox signatures kept in the repo"
+bash "$APP/deploy/signatures.sh" || true
+
 echo "== Public check"
 curl -fsS -o /dev/null -w "https://mail.dejoiy.com/home -> %{http_code}\n" https://mail.dejoiy.com/home
 echo "Done. Open https://mail.dejoiy.com/home and press Ctrl+F5."
