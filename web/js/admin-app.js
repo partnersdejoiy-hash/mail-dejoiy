@@ -86,13 +86,35 @@ function findRoute(path){
 function renderNav(){
   const nav=$("adm-nav"); nav.hidden=false;
   const at=findRoute(state.section)?.item[0];
-  nav.innerHTML=visibleTree().map(([group,items])=>`<div class="adm-nav-group"><p>${esc(group)}</p>${items.map(([path,ico,label])=>
-    `<a href="/admin/${path}" class="${at===path?"active":""}" ${at===path?'aria-current="page"':""}>${icon(ico)}<span>${esc(label)}</span></a>`).join("")}</div>`).join("");
+  // Microsoft 365 admin style: each group folds; the one holding this page is always open
+  const open=navOpenGroups();
+  nav.innerHTML=visibleTree().map(([group,items])=>{ const here=items.some(i=>i[0]===at), on=here||open.includes(group);
+    return `<div class="adm-nav-group${on?" open":""}${here?" has-active":""}"><button type="button" aria-expanded="${on}" data-group="${esc(group)}" title="${esc(group)}">${icon(GROUP_ICON[group]||"settings")}<span>${esc(group)}</span>${icon("chevron").replace('class="ui-icon"','class="ui-icon chev"')}</button><div>${items.map(([path,ico,label])=>
+    `<a href="/admin/${path}" class="${at===path?"active":""}" ${at===path?'aria-current="page"':""}>${icon(ico)}<span>${esc(label)}</span></a>`).join("")}</div></div>`; }).join("");
+  nav.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",()=>{
+    if(document.body.classList.contains("nav-folded") && !phone()){ setFolded(false); }
+    const g=b.parentElement, on=!g.classList.contains("open"); g.classList.toggle("open",on); b.setAttribute("aria-expanded",on);
+    const list=navOpenGroups().filter(x=>x!==b.dataset.group); if(on) list.push(b.dataset.group);
+    try{ localStorage.setItem("adm-nav-open",JSON.stringify(list)); }catch(_){}
+  }));
 }
+const GROUP_ICON={Monitor:"home",Manage:"contacts",Configure:"settings",Tools:"compose",Search:"search",Help:"note"};
+const phone=()=>matchMedia("(max-width:680px)").matches;
+function navOpenGroups(){ try{ return JSON.parse(localStorage.getItem("adm-nav-open"))||["Monitor","Manage"]; }catch(_){ return ["Monitor","Manage"]; } }
+function setFolded(on){ document.body.classList.toggle("nav-folded",on); $("adm-menu").setAttribute("aria-expanded",String(!on)); try{ localStorage.setItem("adm-nav-folded",on?"1":""); }catch(_){} }
+function setDrawer(on){
+  document.body.classList.toggle("nav-open",on); $("adm-menu").setAttribute("aria-expanded",String(on));
+  document.querySelector(".adm-scrim")?.remove();
+  if(on){ const s=document.createElement("div"); s.className="adm-scrim"; s.addEventListener("click",()=>setDrawer(false)); document.body.appendChild(s); }
+}
+try{ if(localStorage.getItem("adm-nav-folded")) setFolded(true); }catch(_){}
+$("adm-menu").addEventListener("click",()=>{ if(phone()) setDrawer(!document.body.classList.contains("nav-open")); else setFolded(!document.body.classList.contains("nav-folded")); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && document.body.classList.contains("nav-open")) setDrawer(false); });
 function navigate(path, replace){
   const url="/admin/"+path.replace(/^\/+/,"");
   if(replace) history.replaceState(null,"",url); else history.pushState(null,"",url);
   state.section=routePath(); if(state.data){ renderNav(); renderSection(); }
+  if(document.body.classList.contains("nav-open")) setDrawer(false);
 }
 document.addEventListener("click",e=>{
   const a=e.target.closest?.("a[href^='/admin/']");

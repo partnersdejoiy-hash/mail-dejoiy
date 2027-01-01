@@ -1,0 +1,95 @@
+/* ============ Dejoiy Mail Admin — Microsoft 365 admin layout in Dejoiy colours ============
+   Loaded after admin.css. Dark plum app bar, collapsible left nav, quiet cards on a soft canvas. */
+:root{--accent:#e0287a;--accent-ink:#fff;--pop:#e0287a;--bg:#f3f1f4;--surface:#fff;--surface-2:#f7f4f7;--line:#e6e1e6;
+  --ink:#1d1a1f;--ink-2:#5b5560;--ink-3:#857e8a;--radius:8px;--bar:#1d1320;--sel:color-mix(in srgb,var(--accent) 12%,#fff);
+  --shadow:0 1px 2px rgba(29,19,32,.06),0 1px 3px rgba(29,19,32,.05);
+  --font:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--accent:#ff5fa2;--accent-ink:#1a0d14;--pop:#ff5fa2;--bg:#1b181d;--surface:#242026;--surface-2:#2d2830;--line:#38323b;
+  --ink:#f1edf2;--ink-2:#c3bbc7;--ink-3:#9a91a0;--bar:#141016;--sel:color-mix(in srgb,var(--accent) 22%,#242026);--shadow:none}}
+
+/* app bar */
+.adm-top{height:48px;padding:0 12px 0 4px;gap:10px;background:var(--bar);border:0;color:#fff}
+.adm-menu{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:4px;background:none;color:#fff;cursor:pointer}
+.adm-menu:hover{background:rgba(255,255,255,.1)}
+.adm-menu svg{width:18px;height:18px}
+.adm-brand img{height:24px}
+.adm-brand em{color:#fff;background:rgba(255,255,255,.14);border-radius:4px;font-size:11px}
+.adm-crumb{color:rgba(255,255,255,.7);font-size:13px}
+.adm-top-search{max-width:520px;margin:0 auto}
+.adm-top-search input{height:32px;border:0!important;border-radius:6px;background:rgba(255,255,255,.12)!important;color:#fff;padding:0 12px 0 34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-opacity='.75' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:11px 50%!important;box-shadow:none!important}
+.adm-top-search input::placeholder{color:rgba(255,255,255,.7)}
+.adm-top-search input:focus{background-color:#fff!important;color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235b5560' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important}
+.adm-top-search input:focus::placeholder{color:var(--ink-3)}
+.adm-top-search+.adm-top-actions{margin-left:0}
+.adm-top-actions{color:rgba(255,255,255,.75)}
+.adm-top-actions .adm-btn{border:0;background:transparent;color:#fff;border-radius:4px;box-shadow:none!important;font-weight:600;padding:6px 10px}
+.adm-top-actions .adm-btn:hover{background:rgba(255,255,255,.1)}
+.adm-joi{border-radius:999px!important}
+.adm-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:700}
+
+/* left nav: groups fold, the current page has an accent bar */
+.adm-nav{width:240px;padding:8px 0 16px;gap:0;background:var(--surface);border-right:1px solid var(--line);transition:width .18s ease}
+.adm-nav-group{gap:0;padding:0}
+.adm-nav-group > button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;
+  padding:8px 16px;cursor:pointer;text-align:left;min-height:36px}
+.adm-nav-group > button:hover{background:var(--surface-2)}
+.adm-nav-group > button .chev{margin-left:auto;width:12px;height:12px;transition:transform .15s;color:var(--ink-3)}
+.adm-nav-group.open > button .chev{transform:rotate(180deg)}
+.adm-nav-group > button .ui-icon{color:var(--ink-2)}
+.adm-nav-group > div{display:none;flex-direction:column}
+.adm-nav-group.open > div{display:flex}
+.adm-nav a{position:relative;gap:12px;padding:7px 16px 7px 46px;border-radius:0;font-size:13.5px;min-height:34px;color:var(--ink)}
+.adm-nav a .ui-icon{display:none}
+.adm-nav a:hover{background:var(--surface-2)}
+.adm-nav a.active{background:var(--sel);font-weight:600;color:var(--ink)}
+.adm-nav a.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--accent)}
+/* folded: icons only */
+body.nav-folded .adm-nav{width:52px;overflow-x:hidden}
+body.nav-folded .adm-nav-group > button span,body.nav-folded .adm-nav-group > button .chev{display:none}
+body.nav-folded .adm-nav-group > div{display:none!important}
+body.nav-folded .adm-nav-group.has-active > button{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent)}
+
+/* page */
+.adm-main{padding:24px 32px 48px;background:var(--bg)}
+.adm-head h1{font-size:22px!important;font-weight:600!important;letter-spacing:-.01em!important}
+.adm-card,.adm-stat{border:0;border-radius:var(--radius)!important;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){.adm-card,.adm-stat{border:1px solid var(--line)}}
+.adm-card h2{font-size:15px;font-weight:600}
+.adm-stat b{font-weight:600}
+a.adm-stat:hover{box-shadow:0 2px 8px rgba(29,19,32,.12)}
+.adm-btn{border-radius:4px!important;font-weight:600!important;box-shadow:none!important;transform:none!important}
+.adm-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.adm-btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+.adm-btn:not(.primary):not(.danger):hover{background:var(--surface-2)}
+.adm-main h1{font-weight:600}
+.adm-table th{font-weight:600;text-transform:none;letter-spacing:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)!important}
+.adm-dialog{border-radius:8px!important}
+
+/* tablets and phones: the nav slides in from the left */
+@media (max-width:900px){
+  .adm-crumb,.adm-top-actions #adm-who{display:none}
+  .adm-main{padding:20px 18px 40px}
+}
+@media (max-width:680px){
+  .adm-shell{flex-direction:row}
+  .adm-nav,body.nav-folded .adm-nav{position:fixed;z-index:40;top:48px;bottom:0;left:0;width:min(86vw,300px);flex-direction:column;padding:8px 0 24px;
+    border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-102%);transition:transform .2s ease;box-shadow:none}
+  body.nav-open .adm-nav{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  body.nav-folded .adm-nav-group > button span,body.nav-folded .adm-nav-group > button .chev{display:revert}
+  body.nav-folded .adm-nav-group.open > div{display:flex!important}
+  .adm-nav-group{display:flex;flex-direction:column;width:100%;flex:none}
+  .adm-nav-group.open > div{flex-direction:column}
+  .adm-nav a{white-space:normal;border-radius:0;padding:10px 16px 10px 46px;min-height:44px}
+  .adm-nav-group > button{min-height:44px}
+  .adm-scrim{position:fixed;inset:48px 0 0;z-index:39;background:rgba(0,0,0,.3)}
+  .adm-top{padding-top:env(safe-area-inset-top);height:calc(48px + env(safe-area-inset-top))}
+  .adm-top-search{display:none}
+  .adm-joi span{display:none}
+  .adm-brand em{display:none}
+  .adm-top-actions{gap:2px}
+  .adm-top-actions .adm-btn{padding:6px 8px}
+}
+@media (prefers-reduced-motion:reduce){.adm-nav{transition:none}}
