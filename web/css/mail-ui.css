@@ -456,3 +456,18 @@ body.att-viewing{overflow:hidden}
 .att-nav:hover{background:rgba(255,255,255,.24)}
 .att-prev{left:10px}.att-next{right:10px}
 .att-vdl svg{width:20px;height:20px}
+/* Ask Joi about this mail: chat under the summary */
+.js-chat{margin-top:8px;border-radius:14px;padding:10px 12px;background:#fff;color:#1d1a1f;border:1.5px solid color-mix(in srgb,#5b8cff 35%,transparent)}
+.js-msgs{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.js-msgs:empty{display:none}
+.js-m{font-size:14px;line-height:1.5;padding:8px 11px;border-radius:12px;max-width:92%;overflow-wrap:anywhere}
+.js-user{align-self:flex-end;background:#5b8cff;color:#fff;border-bottom-right-radius:4px}
+.js-assistant{align-self:flex-start;background:#f3f1f6;border-bottom-left-radius:4px}
+.js-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.js-chip{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1.5px solid color-mix(in srgb,#5b8cff 45%,transparent);color:#3b5bdb}
+.js-chip:hover,.js-chip:focus-visible{background:#eef3ff}
+.js-form{display:flex;gap:6px}
+.js-form input{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1.5px solid #ddd6e2;background:#fff;color:#1d1a1f}
+.js-form input:focus{outline:none;border-color:#5b8cff}
+@media (prefers-color-scheme:dark){html[data-brightness="dark"] .js-chat{background:#242026;color:#f1edf2}html[data-brightness="dark"] .js-assistant{background:#332d36}html[data-brightness="dark"] .js-form input{background:#1c191e;color:#f1edf2;border-color:#4a4350}}
+.js-about{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#6b6470;margin-bottom:8px}.js-about img{border-radius:50%;background:#dbe7ff}

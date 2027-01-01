@@ -6,7 +6,8 @@
 
 // Joi's answers come from her API server (the Joi web app itself is only the page)
 const JOI_API_DEFAULT = "https://joi-api.130-210-33-30.sslip.io";
-const cache = new Map();   // thread id -> finished summary, for this visit
+const cache = new Map();
+const chats = new Map();   // thread id -> questions and Joi's answers, for this visit   // thread id -> finished summary, for this visit
 let cfgPromise = null;
 const cfg = () => cfgPromise || (cfgPromise = (window.Live?.enabled ? Live.request("joi") : Promise.resolve({})).catch(()=>({})));
 async function apiBase(){
@@ -30,11 +31,12 @@ const PROMPT = "Summarise this email conversation for me, the reader, like Copil
   "Plain text only, no greeting, no heading, no closing line, and don't repeat the subject.";
 
 /* Joi streams her answer as server-sent events: data: {"text":"…"} … data: {"done":true} */
-async function ask(text, onText, signal){
+const ask = (text, onText, signal) => stream({messages:[{role:"user", content: PROMPT + "\n\nTHE EMAIL:\n" + text}]}, onText, signal);
+async function stream(payload, onText, signal){
   const c = await cfg();
   const res = await fetch(await apiBase() + "/chat/message", {method:"POST", signal,
     headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({appId:"mail", ...(c.token?{appToken:c.token}:{}), messages:[{role:"user", content: PROMPT + "\n\nTHE EMAIL:\n" + text}]})});
+    body: JSON.stringify({appId:"mail", ...(c.token?{appToken:c.token}:{}), ...payload})});
   if(!res.ok || !res.body) throw new Error("Joi can't be reached right now. Try again in a bit.");
   const reader = res.body.getReader(), dec = new TextDecoder(); let all = "", buf = "";
   for(;;){
@@ -48,7 +50,7 @@ async function ask(text, onText, signal){
       if(msg.text){ all += msg.text; onText(clean(all)); }
     }
   }
-  if(!clean(all).trim()) throw new Error("Joi didn't send a summary this time. Try again.");
+  if(!clean(all).trim()) throw new Error("Joi didn't answer this time. Try again.");
   return clean(all);
 }
 // Joi tags her mood for her animations ([EMOTION:happy]); the summary doesn't need it
@@ -74,7 +76,7 @@ window.JoiSummary = {
         ${state==="done"?`<div class="js-foot"><small>Joi is an AI. It can make mistakes.</small><span><button type="button" class="btn sm" data-js-copy>Copy</button><button type="button" class="btn sm" data-js-ask>Ask Joi</button><button type="button" class="btn sm" data-js-again aria-label="Summarise again">↻</button></span></div>`:""}
         ${state==="error"?`<div class="js-foot"><span><button type="button" class="btn sm" data-js-again>Try again</button></span></div>`:""}`;
       box.querySelector("[data-js-copy]")?.addEventListener("click", ()=> navigator.clipboard.writeText(cache.get(threadId)||"").then(()=>App.toast("Summary copied."),()=>App.toast("Couldn't copy.")));
-      box.querySelector("[data-js-ask]")?.addEventListener("click", ()=> window.JoiDock?.open({id:threadId, ids:messages.map(m=>m.id), subject:messages[0]?.subject||"", text:threadText(messages), summary:cache.get(threadId)||""}));
+      box.querySelector("[data-js-ask]")?.addEventListener("click", openChat);
       box.querySelector("[data-js-again]")?.addEventListener("click", ()=>{ cache.delete(threadId); run(); });
     };
     const run = async ()=>{
@@ -85,7 +87,39 @@ window.JoiSummary = {
         if(document.body.contains(box)) show(toHtml(text), "done");
       }catch(e){ if(document.body.contains(box)) show(`<p class="js-err">${esc(e.name==="TypeError"?"Joi can't be reached right now. Check your connection and try again.":e.message)}</p>`, "error"); }
     };
+    /* "Ask Joi": a chat right under the summary, like Copilot in Outlook. Joi gets this conversation
+       and her summary with every question, so "draft a reply" needs no explaining. */
+    const history = chats.get(threadId) || []; chats.set(threadId, history);
+    const context = () => `THE EMAIL CONVERSATION THEY ARE ASKING ABOUT. Every question here is about this conversation: answer from it and never ask which email.\nSubject: ${messages[0]?.subject||"(no subject)"}\n\n${threadText(messages)}`+(cache.get(threadId)?`\n\nYOUR SUMMARY OF IT (already shown to them):\n${cache.get(threadId)}`:"");
+    function openChat(){
+      let chat = bar.querySelector(".js-chat");
+      if(!chat){
+        chat = document.createElement("div"); chat.className = "js-chat";
+        chat.innerHTML = `<div class="js-about"><img src="/assets/brand/joi-profile.webp?v=10" alt="" width="18" height="18">Joi has read this conversation. Ask anything about it.</div><div class="js-msgs" aria-live="polite"></div>
+          <div class="js-chips">${["Draft a reply","What should I do?","Explain it simply"].map(t=>`<button type="button" class="js-chip">${t}</button>`).join("")}</div>
+          <form class="js-form"><input type="text" placeholder="Ask Joi about this mail…" aria-label="Ask Joi about this mail" autocomplete="off" enterkeyhint="send"><button type="submit" class="btn sm primary" aria-label="Send">Ask</button></form>`;
+        bar.appendChild(chat);
+        chat.querySelectorAll(".js-chip").forEach(b=> b.addEventListener("click", ()=> send(b.textContent)));
+        chat.querySelector(".js-form").addEventListener("submit", e=>{ e.preventDefault(); const i=chat.querySelector("input"); if(i.value.trim()){ send(i.value.trim()); i.value=""; } });
+        draw();
+      }
+      chat.querySelector("input").focus();
+    }
+    const draw = (live) => { const list = bar.querySelector(".js-msgs"); if(!list) return;
+      list.innerHTML = history.map(m=>`<div class="js-m js-${m.role}">${esc(m.content).replace(/\n/g,"<br>")}</div>`).join("") + (live!==undefined?`<div class="js-m js-assistant">${live?esc(live).replace(/\n/g,"<br>"):`<span class="js-dots" aria-label="Joi is writing"><i></i><i></i><i></i></span>`}</div>`:"");
+      list.lastElementChild?.scrollIntoView({block:"nearest"}); };
+    let busy = false;
+    async function send(q){
+      if(busy) return; busy = true;
+      history.push({role:"user", content:q}); draw("");
+      try{
+        const answer = await stream({pageContext: context(), messages: history.slice(-10)}, t=>{ if(document.body.contains(bar)) draw(t); });
+        history.push({role:"assistant", content:answer});
+      }catch(e){ history.push({role:"assistant", content: e.name==="TypeError" ? "I can't be reached right now. Check your connection and try again." : e.message}); }
+      busy = false; draw();
+    }
     if(cache.has(threadId)) show(toHtml(cache.get(threadId)), "done");
+    if(history.length) openChat();
     btn.addEventListener("click", run);
   },
 };
