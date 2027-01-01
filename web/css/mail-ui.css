@@ -184,7 +184,7 @@ html[data-mail-layout="list"] .code-chip{grid-column:2/4;grid-row:2}
 @media(max-width:680px){.tm-unsub{min-height:28px;padding:4px 10px}}
 
 /* Home: greeting, unread, a strip of update cards, newest unread mail. Sits on the theme's backdrop. */
-.home{max-width:1080px;margin:0 auto;display:grid;gap:28px;padding-top:16px}
+.home{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-top:16px}
 .home-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .home-head h1{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .home-head p{margin-top:4px;color:var(--ink-2);font-size:14px}
@@ -372,3 +372,4 @@ html .reader.own-design .ai-note{background:rgba(255,255,255,.55);color:#121212}
 @media (max-width:900px){.home-apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:420px){.home-apps{gap:8px}.home-app{min-height:92px;padding:12px;border-radius:16px}.ha-ico{width:34px;height:34px;margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){.home-app{transition:none}.home-app:hover{transform:none}}
+.home-day .home-empty{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink-2)}
