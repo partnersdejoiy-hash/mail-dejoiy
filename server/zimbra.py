@@ -7,6 +7,7 @@ import secrets
 import time
 import calendar
 import threading
+import concurrent.futures
 import shutil
 import sqlite3
 import ipaddress
@@ -1080,11 +1081,15 @@ class Zimbra:
         r=node(MAIL,'SearchRequest',{'types':'message','limit':'50','offset':str(offset),'sortBy':'dateDesc'})
         r.append(node(MAIL,'query',text='is:anywhere'))
         out=self.call(r,token); more=out.get('more')=='1'
-        for summary in out.findall('{'+MAIL+'}m'):
+        def fetch(summary):
             req=node(MAIL,'GetMsgRequest'); wanted=node(MAIL,'m',{'id':summary.get('id'),'read':'0','html':'1','neuter':'1'})
             for h in RISK_HEADERS: wanted.append(node(MAIL,'header',{'n':h}))
             req.append(wanted)
-            response=self.call(req,token); m=response.find('{'+MAIL+'}m')
+            return self.call(req,token).find('{'+MAIL+'}m')
+        # the 50 messages of a page are fetched 8 at a time, not one after another (was ~5 s for an inbox page)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            fetched=list(pool.map(fetch,out.findall('{'+MAIL+'}m')))
+        for m in fetched:
             if m is None: continue
             addresses=m.findall('{'+MAIL+'}e'); sender=next((e for e in addresses if e.get('t')=='f'),None)
             bodies=[]

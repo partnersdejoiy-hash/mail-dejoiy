@@ -96,7 +96,8 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
     return sending?'The message was not sent (error '+status+'). Try again.':'Mail request failed (error '+status+').';
   },
   async sync(offset=0){
-    const result=await this.request(offset?'mail?offset='+offset:'mail');
+    const early=!offset&&this.firstMail; this.firstMail=null;   // the first page was already asked for while the app started
+    const result=await (early||this.request(offset?'mail?offset='+offset:'mail'));
     Store.state.emails=offset?[...new Map([...Store.state.emails,...result.emails].map(m=>[m.id,m])).values()]:result.emails;
     this.more=result.more;this.nextOffset=result.nextOffset;
     if(this.note){this.note.querySelector('span').textContent=`Connected mailbox · ${Store.state.emails.length} messages loaded`;this.note.querySelector('button').hidden=!this.more;}
@@ -132,10 +133,12 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
       if(q.get('next')==='apps'){location.replace('/oauth/apps');return new Promise(()=>{});}}
     if(new URLSearchParams(location.search).get('next')==='shine'){const q=new URLSearchParams(location.search);location.replace('/shine/sso?return='+encodeURIComponent(q.get('return')||'/app/chats')+(q.get('site')==='meet'?'&site=meet':''));return new Promise(()=>{});}
     if(new URLSearchParams(location.search).get('next')==='admin'||onAdminSite){ if(session.user.isAdmin===true){location.replace(ADMIN_URL);return new Promise(()=>{});} if(onAdminSite){location.replace(location.protocol+'//'+location.host.replace(/^admin-/,'')+'/');return new Promise(()=>{});} history.replaceState(null,'','/'); }
-    await this.loadAppearance();
-    try{const prefs=await this.request('preferences');Store.state.user.name=prefs.name||Store.state.user.name;Store.state.user.signature=prefs.signature;Store.state.user.signatureHtml=prefs.signatureHtml||'';Store.state.vacation=prefs.vacation;}catch(e){alert(e.message+' Account preferences could not be loaded.');}
-    try{this.avatars=(await this.request('avatars')).avatars||{};}catch(_){this.avatars={};}
-    await Settings.load();
+    // everything the first screen needs is asked for at once, not one after another
+    this.firstMail=this.request('mail'); this.firstMail.catch(()=>{});
+    const prefsP=this.request('preferences'), avatarsP=this.request('avatars'); prefsP.catch(()=>{}); avatarsP.catch(()=>{});
+    await Promise.all([this.loadAppearance(), Settings.load()]);
+    try{const prefs=await prefsP;Store.state.user.name=prefs.name||Store.state.user.name;Store.state.user.signature=prefs.signature;Store.state.user.signatureHtml=prefs.signatureHtml||'';Store.state.vacation=prefs.vacation;}catch(e){alert(e.message+' Account preferences could not be loaded.');}
+    try{this.avatars=(await avatarsP).avatars||{};}catch(_){this.avatars={};}
     try{await this.sync();}catch(e){alert(e.message+' Use Refresh to retry.');}
     this.install();
     if(window.ShineDock) ShineDock.init();

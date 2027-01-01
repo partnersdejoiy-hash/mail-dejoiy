@@ -33,6 +33,16 @@ if [ -n "$CONF" ] && ! grep -q "location /api/bigfile" "$CONF"; then
  location /f/ { proxy_buffering off; proxy_read_timeout 3600s; proxy_pass http://127.0.0.1:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }' "$CONF"
   if nginx -t 2>/dev/null; then systemctl reload nginx; echo "nginx: bigger uploads on"; else cp "/root/$(ls -t /root | grep "$(basename "$CONF").bak" | head -1)" "$CONF"; echo "nginx refused the change; kept the old file"; fi
 fi
+echo "== Faster loading: HTTP/2, compressed files, cached app files"
+CONF=$(grep -l "server_name mail.dejoiy.com" /etc/nginx/sites-enabled/* | head -1 || true)
+if [ -n "$CONF" ] && ! grep -q "gzip_proxied" "$CONF"; then
+  cp "$CONF" "/root/$(basename "$CONF").speed.bak"
+  sed -i --follow-symlinks 's/listen 443 ssl;/listen 443 ssl http2;/; s/listen \[::\]:443 ssl;/listen [::]:443 ssl http2;/' "$CONF"
+  sed -i --follow-symlinks '/client_max_body_size 40m;/a\
+ gzip on; gzip_proxied any; gzip_comp_level 5; gzip_min_length 1024; gzip_types text/css application/javascript text/javascript application/json image/svg+xml text/plain;\
+ location ~* ^/(js|css|assets)/ { proxy_pass http://127.0.0.1:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_hide_header Cache-Control; add_header Cache-Control "private, max-age=86400"; }' "$CONF"
+  if nginx -t 2>/dev/null; then systemctl reload nginx; echo "nginx: HTTP/2 + gzip + caching on"; else cp "/root/$(basename "$CONF").speed.bak" "$CONF"; echo "nginx refused the speed settings; kept the old file"; fi
+fi
 for f in /etc/nginx/sites-enabled/dmail-custom-*.conf; do
   [ -e "$f" ] && grep -q "client_max_body_size 22m;" "$f" && sed -i --follow-symlinks 's/client_max_body_size 22m;/client_max_body_size 40m;/' "$f" && nginx -t 2>/dev/null && systemctl reload nginx || true
 done
