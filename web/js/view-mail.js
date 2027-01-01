@@ -458,9 +458,15 @@ Views.mail = function(el, folder){
   if(App.popoutId && !ui.activeTab){
     const found=Mail.get(App.popoutId);
     if(found){ if(found.folder && found.folder!==ui.folder){ ui.folder=found.folder; } ui.tabs=[]; ui.activeTab=App.popoutId; markThreadRead(App.popoutId).catch(()=>{}); document.title=(found.subject||"Mail")+" · Dejoiy Mail"; }
-    else readerEl.innerHTML=`<div class="reader-empty"><h2>This mail isn't here</h2><p>It may have been moved or deleted, or it's older than the mail loaded. Open it from your inbox.</p></div>`;
   }
   renderTabs(); renderReader();
+  if(App.popoutId && !ui.activeTab){
+    // an older mail: load more of the mailbox until it turns up (up to 1,000 mails), then show it
+    const looking = window.Live?.enabled && Live.more && (App.popoutPages||0) < 20;
+    readerEl.innerHTML = looking ? `<div class="reader-empty"><h2>Finding this mail…</h2></div>`
+      : `<div class="reader-empty"><h2>This mail isn't here</h2><p>It may have been moved or deleted. Open it from your inbox.</p></div>`;
+    if(looking){ App.popoutPages = (App.popoutPages||0) + 1; Live.sync(Live.nextOffset).then(()=>App.render()).catch(()=>{ App.popoutPages = 99; App.render(); }); }
+  }
   if(ui.activeTab && Mail.get(ui.activeTab))document.body.classList.add("reader-open");
 
   /* expose for keyboard shortcuts */
