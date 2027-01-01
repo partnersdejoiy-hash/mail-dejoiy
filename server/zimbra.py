@@ -316,6 +316,7 @@ MESSAGE_ID=re.compile(r'<[^<>\s"]{3,250}>')   # a mail's Message-ID header, as Z
 REACTIONS=('like','love','haha','wow','yay','sad')
 MCP_DAILY_SENDS=int(os.environ.get('MCP_DAILY_SENDS','40'))   # people a mailbox may mail through Claude in a day
 MCP_MAX_PER_MAIL=int(os.environ.get('MCP_MAX_PER_MAIL','10'))
+MCP_SEND_LOCK=threading.Lock()
 OWN_ASSET=re.compile(r'assets/(?:mail|brand)/[a-z0-9-]+\.(?:gif|png|svg)(?:\?v=\d+)?')   # our mail art: label banners, the logo in templates
 class MediaStore:
     """Signature images. They are fetched by recipients' mail apps, so they are public under an
@@ -4053,11 +4054,12 @@ class Handler(SimpleHTTPRequestHandler):
         everyone=[a.strip() for k in ('to','cc','bcc') for a in re.split(r'[,;\n]+',str(data.get(k,''))) if a.strip()]
         # outreach through Claude stays small, so the company's domains keep a good name with Gmail and Outlook
         if len(everyone)>MCP_MAX_PER_MAIL: raise mcp.ToolError(f'Through Claude a mail can go to at most {MCP_MAX_PER_MAIL} people. Send it to fewer, or write separate mails.')
-        day=email.lower()+':'+time.strftime('%Y-%m-%d')
-        with self.server.reactions_lock:
-            used=int(self.server.mcp_sends.get(day).get('n',0))
-            if used+len(everyone)>MCP_DAILY_SENDS: raise mcp.ToolError(f'Today\'s limit for mail sent through Claude is {MCP_DAILY_SENDS} people ({used} so far), to protect your domain from being marked as spam. It resets at midnight; the draft is still in Drafts.')
-            self.server.mcp_sends.put(day,{'n':used+len(everyone)})
+        day=email.lower()+':'+time.strftime('%Y-%m-%d'); sends=getattr(self.server,'mcp_sends',None)
+        if sends is not None:
+            with MCP_SEND_LOCK:
+                used=int(sends.get(day).get('n',0))
+                if used+len(everyone)>MCP_DAILY_SENDS: raise mcp.ToolError(f'Today\'s limit for mail sent through Claude is {MCP_DAILY_SENDS} people ({used} so far), to protect your domain from being marked as spam. It resets at midnight; the draft is still in Drafts.')
+                sends.put(day,{'n':used+len(everyone)})
         started=time.time()
         try:
             own=None if email.lower() in JOI_MAILBOXES else self.relay_route(s,data)
