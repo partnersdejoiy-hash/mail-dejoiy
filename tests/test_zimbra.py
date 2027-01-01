@@ -80,7 +80,7 @@ class AdapterTests(unittest.TestCase):
         client=z.Zimbra('https://mail.example.com');client.call=Mock(return_value=z.ET.fromstring('<SendMsgResponse xmlns="urn:zimbraMail"><m id="42"/></SendMsgResponse>'))
         client.write_message('token',{'to':'a@b.com','subject':'Hi','body':'Hello there'},sender='Joi-AI@mail.dejoiy.com')
         text,markup=[c.text for c in client.call.call_args.args[0].findall('.//{urn:zimbraMail}content')]
-        self.assertIn('joi-peek.gif',markup);self.assertIn('dmail-logo.gif',markup);self.assertIn('Powered by',markup);self.assertNotIn('banner-',markup)
+        self.assertIn('joi-peek.gif',markup);self.assertIn('dmail-logo.png',markup);self.assertIn('Powered by',markup);self.assertNotIn('banner-',markup)
         self.assertIn('Love,\nJoi',text)
         client.write_message('token',{'to':'a@b.com','subject':'Hi','body':'Hello'},sender='deepak@dejoiy.com')
         self.assertNotIn('joi-peek.gif',client.call.call_args.args[0].findall('.//{urn:zimbraMail}content')[1].text)

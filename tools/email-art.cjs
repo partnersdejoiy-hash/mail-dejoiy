@@ -1,4 +1,4 @@
-/* Builds the art used in outgoing mail: an animated :D banner per label colour and the footer logo.
+/* Builds the art used in outgoing mail: an animated Letter D banner per label colour and the footer logo.
    Mail apps run no scripts or CSS animation, so the motion is baked into GIFs.
    Run: node tools/email-art.cjs  (needs Playwright + Chromium), then python3 tools/email-gif.py */
 const {chromium} = require("playwright");
@@ -26,9 +26,9 @@ body{font-family:B,sans-serif;position:relative;color:#121212}
 @keyframes pop{0%,100%{transform:scale(.7)}50%{transform:scale(1.15)}}
 @keyframes spin{to{transform:rotate(90deg)}}
 </style></head><body>
-<div class="d"><svg viewBox="0 -25 150 150"><path d="M18 -20H80A70 70 0 0 1 80 120H18A18 18 0 0 1 0 102V-2A18 18 0 0 1 18 -20Z" fill="#FFFFFF" stroke="#121212" stroke-width="7"/>
-<g transform="translate(22 17) scale(.66)"><circle class="eye" cx="13" cy="28" r="12" fill="#FF4FA3" stroke="#121212" stroke-width="6"/><circle cx="13" cy="72" r="12" fill="#121212"/>
-<path fill-rule="evenodd" d="M38 0H88A50 50 0 0 1 88 100H38Z M62 26H86A24 24 0 0 1 86 74H62Z" fill="#121212"/></g></svg></div>
+<div class="d"><svg viewBox="-4 -4 108 108"><rect width="100" height="100" rx="25" fill="#121212" stroke="#121212" stroke-width="4"/><path d="M30 29H60A21 21 0 0 1 60 71H30Z" fill="#FFFFFF"/>
+<path d="M31 31L49 48L67 32" fill="none" stroke="#FF4FA3" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="eye" cx="18.5" cy="40" r="6" fill="#FFD23F"/><circle cx="18.5" cy="60" r="6" fill="#FFFFFF"/></svg></div>
 <div class="word">${word}</div><div class="via">via Dejoiy Mail</div>
 <i class="s" style="right:96px;top:40px;width:54px;height:54px"></i><i class="s" style="right:190px;bottom:36px;width:34px;height:34px;animation-delay:-${LOOP/2}ms"></i>
 <svg class="star" style="right:58px;bottom:62px" viewBox="0 0 64 64"><path d="M32 2 38 26 62 32 38 38 32 62 26 38 2 32 26 26Z" fill="#121212"/></svg>
@@ -36,7 +36,7 @@ body{font-family:B,sans-serif;position:relative;color:#121212}
 
 (async () => {
   fs.mkdirSync(out, {recursive:true});
-  const b = await chromium.launch(), p = await b.newPage({viewport:{width:1200,height:300}});
+  const b = await chromium.launch({executablePath: process.env.CHROME || undefined}), p = await b.newPage({viewport:{width:1200,height:300}});
   for(const [key,[bg,word]] of Object.entries(TONES)){
     await p.setContent(page(bg, word)); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(200);
     for(let i=0;i<FRAMES;i++){

@@ -8,12 +8,15 @@
 html[data-brightness="dark"] #dm-splash{background:#141316;color:#b9b5bd}
 #dm-splash.dm-out{opacity:0;visibility:hidden;pointer-events:none}
 .dl-mark{width:112px;height:auto;overflow:visible}
-.dl-box{fill:var(--dj-pop,#FF4FA3);transform-origin:75px 50px;animation:dlPop .7s cubic-bezier(.2,1.4,.4,1) both}
-.dl-dot-1{fill:#fff;transform-box:fill-box;transform-origin:center;animation:dlDot .45s cubic-bezier(.2,1.6,.4,1) .45s both,dlWink 3.2s ease-in-out 1.6s infinite}
-.dl-dot-2{fill:#121212;transform-box:fill-box;transform-origin:center;animation:dlDot .45s cubic-bezier(.2,1.6,.4,1) .58s both}
-.dl-d{fill:#121212;clip-path:inset(0 100% 0 0);animation:dlWipe .5s cubic-bezier(.7,0,.2,1) .7s forwards}
+.dl-box{fill:var(--dj-pop,#FF4FA3);transform-origin:50px 50px;animation:dlPop .7s cubic-bezier(.2,1.4,.4,1) both}
+.dl-dot-1{fill:#FFD23F;transform-box:fill-box;transform-origin:center;animation:dlDot .45s cubic-bezier(.2,1.6,.4,1) .45s both,dlWink 3.2s ease-in-out 1.6s infinite}
+.dl-dot-2{fill:#fff;transform-box:fill-box;transform-origin:center;animation:dlDot .45s cubic-bezier(.2,1.6,.4,1) .58s both}
+.dl-d{fill:#fff;clip-path:inset(0 100% 0 0);animation:dlWipe .5s cubic-bezier(.7,0,.2,1) .7s forwards}
+/* the letter seals itself: the flap draws in after the envelope */
+.dl-flap{fill:none;stroke:var(--dj-pop,#FF4FA3);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;animation:dlDraw .45s cubic-bezier(.6,0,.3,1) 1.1s forwards}
+@keyframes dlDraw{to{stroke-dashoffset:0}}
 /* two strokes chase around a halo of the mark while we wait */
-.dl-rings{transform:translate(75px,50px) scale(1.18) translate(-75px,-50px)}
+.dl-rings{transform:translate(50px,50px) scale(1.18) translate(-50px,-50px)}
 .dl-ring{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:18 82;opacity:0;animation:dlFade .4s ease .9s forwards,dlChase 1.6s linear .9s infinite}
 .dl-ring-a{stroke:var(--dj-pop,#FF4FA3)}
 .dl-ring-b{stroke:#121212;stroke-dashoffset:-50;animation:dlFade .4s ease .9s forwards,dlChaseB 1.6s linear .9s infinite}
@@ -29,7 +32,7 @@ html[data-brightness="dark"] .dl-ring-b{stroke:#F3F2EE}
 @keyframes dlChaseB{from{stroke-dashoffset:-50}to{stroke-dashoffset:-150}}
 @media(prefers-reduced-motion:reduce){
   #dm-splash *{animation:none!important}
-  .dl-d{clip-path:none}.dl-ring{opacity:.35}
+  .dl-d{clip-path:none}.dl-flap{stroke-dashoffset:0}.dl-ring{opacity:.35}
 }
 
 /* :Dejoiy Mail lockups */

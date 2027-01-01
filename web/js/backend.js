@@ -19,7 +19,7 @@ function loginMarkup(admin,configured){
   return `<div class="lg-bg" aria-hidden="true"><i></i><i></i><i></i></div>
   <main class="lg-card">
     <section class="lg-pane">
-      <a class="lg-brand" href="/"><img class="login-lockup on-light" src="assets/brand/dejoiy-mail.svg?v=20261110a" alt="Dejoiy Mail"><img class="login-lockup on-dark" src="assets/brand/dejoiy-mail-on-dark.svg?v=20261110a" alt=""></a>
+      <a class="lg-brand" href="/"><img class="login-lockup on-light" src="assets/brand/dejoiy-mail.svg?v=20270102a" alt="Dejoiy Mail"><img class="login-lockup on-dark" src="assets/brand/dejoiy-mail-on-dark.svg?v=20270102a" alt=""></a>
       <form novalidate data-step="email">
         <h1>${admin?'Sign in to Admin':'Sign in'}</h1>
         <p class="lg-sub">${admin?'to manage your company’s mail':'to open your Dejoiy Mail inbox'}</p>
@@ -120,7 +120,7 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
       if(b.name&&el){ el.textContent=window.DM_BRAND; el.classList.add('is-text'); }
       if(/^https:\/\/[^"'<>\s]+\/media\/[a-f0-9]{32}\.(png|jpg)$/.test(b.logo||'')){ window.DM_LOGO=b.logo; const m=home.querySelector('.brand-mark'); if(m) delete m.dataset.logoApplied; if(window.App?.applyLogo) App.applyLogo();
         const by=document.createElement('span'); by.className='brand-by'; by.title='Powered by Dejoiy Mail';
-        by.innerHTML='<img src="assets/brand/dmail-logo.svg?v=20261110a" alt="Dejoiy Mail" width="18" height="18">'; home.appendChild(by); }
+        by.innerHTML='<img src="assets/brand/dmail-logo.svg?v=20270102a" alt="Dejoiy Mail" width="18" height="18">'; home.appendChild(by); }
       home.setAttribute('aria-label',window.DM_BRAND+' home'); };
     brandIt(session.brand);
     if(!session.brand) this.request('config').then(c=>brandIt(c.brand)).catch(()=>{});

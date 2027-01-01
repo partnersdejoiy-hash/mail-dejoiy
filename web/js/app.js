@@ -92,7 +92,7 @@ const App = {
     const mark=document.querySelector(".brand-mark"); if(!mark) return;
     const logo=window.DM_LOGO||Store.state.prefs.customLogo; // the company's logo (Admin → Domains) comes before a personal one
     if(logo){ if(!mark.dataset.logoApplied){ mark.dataset.logoApplied="1"; mark.innerHTML=`<img class="brand-logo" src="${logo}" alt="Dejoiy Mail logo">`; } }
-    else if(mark.dataset.logoApplied){ delete mark.dataset.logoApplied; mark.innerHTML=`<img src="assets/brand/dmail-logo.svg?v=20261110a" alt="" width="40" height="40">`; }
+    else if(mark.dataset.logoApplied){ delete mark.dataset.logoApplied; mark.innerHTML=`<img src="assets/brand/dmail-logo.svg?v=20270102a" alt="" width="40" height="40">`; }
   },
 
   renderSearch(el, q){

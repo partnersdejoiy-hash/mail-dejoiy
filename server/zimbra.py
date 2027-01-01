@@ -312,6 +312,7 @@ class AvatarStore:
 
 MAX_SIGNATURE_IMAGE_BYTES = 512*1024
 MEDIA_NAME = re.compile(r'([a-f0-9]{32})\.(png|jpg|gif)')
+OWN_ASSET=re.compile(r'assets/(?:mail|brand)/[a-z0-9-]+\.(?:gif|png|svg)(?:\?v=\d+)?')   # our mail art: label banners, the logo in templates
 class MediaStore:
     """Signature images. They are fetched by recipients' mail apps, so they are public under an
     unguessable name, like the image links any mail provider hands out."""
@@ -935,12 +936,12 @@ def email_template(inner, label, app_url, page=''):
     return (f'<div data-dejoiy-mail style="margin:0;padding:20px 10px;background:#F6F3F7">'
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;border-collapse:separate">'
         f'<tr><td style="background:{colour};border:3px solid #121212;border-bottom:0;border-radius:24px 24px 0 0;line-height:0;font-size:0;overflow:hidden">'
-        f'<a href="{app}"><img src="{app}/assets/mail/banner-{key}.gif" width="594" alt="{html.escape(name or "Dejoiy Mail")}" '
+        f'<a href="{app}"><img src="{app}/assets/mail/banner-{key}.gif?v=2" width="594" alt="{html.escape(name or "Dejoiy Mail")}" '
         f'style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0"></a></td></tr>'
         f'<tr><td bgcolor="{sheet}" style="background:{sheet};border:3px solid #121212;border-top:0;border-radius:0 0 24px 24px;padding:26px 28px 30px;'
         f'color:{ink};font:16px/1.6 Arial,Helvetica,sans-serif">{own}{fluid_images(inner)}</td></tr>'
         f'<tr><td align="center" style="padding:26px 8px 6px">'
-        f'<a href="{app}" style="text-decoration:none"><img src="{app}/assets/mail/footer-logo.png" alt="Dejoiy Mail" width="160" '
+        f'<a href="{app}" style="text-decoration:none"><img src="{app}/assets/mail/footer-logo.png?v=2" alt="Dejoiy Mail" width="160" '
         f'style="display:block;width:160px;height:auto;border:0;margin:0 auto 10px"></a>'
         f'<p style="margin:0;font:13px/1.5 Arial,Helvetica,sans-serif;color:#6B6670">This mail is being sent using '
         f'<a href="{app}" style="color:#D6338A;font-weight:700;text-decoration:none">Dejoiy Mail</a></p>'
@@ -966,7 +967,7 @@ def joi_template(inner, app_url):
         f'<tr><td style="padding:26px 28px 10px;color:#121212;font:400 16px/1.6 {font}">{fluid_images(inner,500)}'
         f'<p style="margin:18px 0 14px;font:400 16px/1.6 {font};color:#121212">Love,<br><b>Joi</b> &#128153;</p></td></tr>'
         f'<tr><td style="padding:16px 28px 20px;border-top:2px dashed #121212"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
-        f'<td valign="middle" width="52"><a href="{app}"><img src="{a}dmail-logo.gif" width="44" height="44" alt="Dejoiy Mail" style="display:block;border:0"></a></td>'
+        f'<td valign="middle" width="52"><a href="{app}"><img src="{app}/assets/brand/dmail-logo.png?v=2" width="44" height="44" alt="Dejoiy Mail" style="display:block;border:0"></a></td>'
         f'<td valign="middle" style="font:700 13px/1.4 {font};color:#121212">Powered by <a href="{app}" style="color:#121212;text-decoration:none">Dejoiy Mail</a><br>'
         f'<span style="font-weight:400;color:#5b5560">Dmail &middot; made with love by DEJOIY</span></td></tr></table>'
         f'<p style="margin:12px 0 0;font:400 12px/1.5 {font};color:#5b5560">&#129302; Joi is an AI. It can make mistakes.</p></td></tr>'
@@ -1081,7 +1082,10 @@ class Zimbra:
     def own_image(self, src):
         # Only our own hosted signature images are shown; other remote images could track the reader.
         if self.joi_images and self.joi_images.fullmatch(src): return True   # Joi is ours: her letters show their pictures
-        return bool(self.media_prefix) and src.startswith(self.media_prefix) and bool(MEDIA_NAME.fullmatch(src[len(self.media_prefix):]))
+        if not self.media_prefix or not src.startswith(self.media_prefix[:-len('media/')]): return False
+        rest=src[len(self.media_prefix)-len('media/'):]
+        # our mail art (the label banners, the logo in templates) and hosted signature images
+        return bool(OWN_ASSET.fullmatch(rest)) or (rest.startswith('media/') and bool(MEDIA_NAME.fullmatch(rest[6:])))
     def messages(self, token, offset=0, mailbox=''):
         folders=self.folder_map(token); reverse={v:k for k,v in folders.items()}; result=[]; more=False
         # "Always display external images" lets plain https images through; otherwise only our own hosted ones show.

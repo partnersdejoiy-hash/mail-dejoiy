@@ -13,8 +13,8 @@
 <title>Dejoiy Mail</title>
 <link rel="preconnect" href="https://joi-ai.dejoiy.com" crossorigin>
 <meta name="description" content="Dmail — fast, beautiful webmail for your company." />
-<link rel="icon" type="image/svg+xml" href="assets/brand/dmail-logo.svg?v=20261110a" />
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=20261110a" />
+<link rel="icon" type="image/svg+xml" href="assets/brand/dmail-logo.svg?v=20270102a" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=20270102a" />
 <script src="js/compat.js?v=20261009m"></script>
 <script src="js/android-links.js?v=20261115a"></script>
 <link rel="stylesheet" href="css/base.css?v=20261009m" />
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="css/touch.css?v=20261208a" />
 <link rel="stylesheet" href="css/settings.css?v=20261117d" />
 <script src="js/accent.js?v=20261110g" data-logos="manual"></script>
-<link rel="stylesheet" href="css/brand.css?v=20261110e" />
+<link rel="stylesheet" href="css/brand.css?v=20270101a" />
 <link rel="stylesheet" href="css/login.css?v=20261115p" />
 <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="css/font.css?v=20261110b" />
@@ -42,14 +42,13 @@
 </head>
 <body>
 <div id="dm-splash" role="status" aria-live="polite">
-  <svg class="dl-mark" viewBox="-22 -42 194 184" aria-hidden="true">
-    <g class="dl-rings"><path class="dl-ring dl-ring-a" pathLength="100" d="M18 -20H80A70 70 0 0 1 80 120H18A18 18 0 0 1 0 102V-2A18 18 0 0 1 18 -20Z"/><path class="dl-ring dl-ring-b" pathLength="100" d="M18 -20H80A70 70 0 0 1 80 120H18A18 18 0 0 1 0 102V-2A18 18 0 0 1 18 -20Z"/></g>
-    <path class="dl-box" d="M18 -20H80A70 70 0 0 1 80 120H18A18 18 0 0 1 0 102V-2A18 18 0 0 1 18 -20Z"/>
-    <g transform="translate(22 17) scale(.66)">
-      <circle class="dl-dot dl-dot-1" cx="13" cy="28" r="12"/>
-      <circle class="dl-dot dl-dot-2" cx="13" cy="72" r="12"/>
-      <path class="dl-d" fill-rule="evenodd" d="M38 0H88A50 50 0 0 1 88 100H38Z M62 26H86A24 24 0 0 1 86 74H62Z"/>
-    </g>
+  <svg class="dl-mark" viewBox="-14 -14 128 128" aria-hidden="true">
+    <g class="dl-rings"><rect class="dl-ring dl-ring-a" pathLength="100" width="100" height="100" rx="25"/><rect class="dl-ring dl-ring-b" pathLength="100" width="100" height="100" rx="25"/></g>
+    <rect class="dl-box" width="100" height="100" rx="25"/>
+    <path class="dl-d" d="M30 29H60A21 21 0 0 1 60 71H30Z"/>
+    <path class="dl-flap" pathLength="100" d="M31 31L49 48L67 32"/>
+    <circle class="dl-dot dl-dot-1" cx="18.5" cy="40" r="6"/>
+    <circle class="dl-dot dl-dot-2" cx="18.5" cy="60" r="6"/>
   </svg>
   <p class="dl-text" id="dm-splash-text">Loading Dejoiy Mail…</p>
 </div>
@@ -70,9 +69,9 @@ window.DmSplash=(function(){
   <header id="topbar">
     <button id="menu-btn" class="icon-btn only-mobile" aria-label="Open navigation">☰</button>
     <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Dmail home">
-      <img class="ol-logo" src="assets/brand/dejoiy-mail-on-dark.svg?v=20261110a" alt="Dejoiy Mail" height="26">
-      <span class="brand-mark"><img src="assets/brand/dmail-logo.svg?v=20261110a" alt="" width="40" height="40"></span>
-      <span class="brand-name"><img class="brand-lockup on-light" src="assets/brand/d-mail.svg?v=20261110a" alt=":D Mail" height="34"><img class="brand-lockup on-dark" src="assets/brand/d-mail-on-dark.svg?v=20261110a" alt="" height="34"></span>
+      <img class="ol-logo" src="assets/brand/dejoiy-mail-on-dark.svg?v=20270102a" alt="Dejoiy Mail" height="26">
+      <span class="brand-mark"><img src="assets/brand/dmail-logo.svg?v=20270102a" alt="" width="40" height="40"></span>
+      <span class="brand-name"><img class="brand-lockup on-light" src="assets/brand/d-mail.svg?v=20270102a" alt=":D Mail" height="34"><img class="brand-lockup on-dark" src="assets/brand/d-mail-on-dark.svg?v=20270102a" alt="" height="34"></span>
     </div>
     <div class="search-wrap">
       <input id="global-search" type="search" placeholder="Find messages, documents, photos or people" autocomplete="off" aria-label="Search mail" />
@@ -95,7 +94,7 @@ window.DmSplash=(function(){
       <button id="compose-btn" class="compose-btn">Compose</button>
       <nav id="main-nav"></nav>
       <div class="side-foot">
-        <div class="workspace-signature"><span class="workspace-emblem"><img src="assets/brand/dmail-logo.svg?v=20261110a" alt=""></span><span>Dejoiy workspace<small>Made for your everyday.</small></span></div><div id="mail-status"></div>
+        <div class="workspace-signature"><span class="workspace-emblem"><img src="assets/brand/dmail-logo.svg?v=20270102a" alt=""></span><span>Dejoiy workspace<small>Made for your everyday.</small></span></div><div id="mail-status"></div>
         <div class="storage"><div class="storage-bar"><i id="storage-fill"></i></div><span id="storage-label"></span></div>
       </div>
     </aside>
