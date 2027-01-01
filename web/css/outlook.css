@@ -225,10 +225,21 @@ html[data-look="outlook"] .mm-d.sel{outline:1.5px solid var(--ol-accent);outline
 html[data-look="outlook"] .mm-d.today{background:var(--ol-accent);color:var(--ol-accent-ink);font-weight:700;border-radius:50%}
 
 /* month: thin lines, no stickers */
-html[data-look="outlook"] .cal-month:not(.cal){grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+@media (min-width:900px){ html[data-look="outlook"] .cal-month:not(.cal){grid-template-columns:minmax(0,1fr) 280px;gap:14px} }
+/* phones: the month grid takes the full width, the day's list goes under it, and the toolbar sits in two tidy rows */
+@media (max-width:899px){
+  html[data-look="outlook"] .cal-month:not(.cal){grid-template-columns:minmax(0,1fr);gap:12px}
+  html[data-look="outlook"] .cal-head{flex-direction:column;align-items:stretch;gap:8px}
+  html[data-look="outlook"] .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  html[data-look="outlook"] .cal-seg{order:-1;flex:1 1 100%;display:flex}
+  html[data-look="outlook"] .cal-seg button{flex:1}
+  html[data-look="outlook"] .cal-tools #cal-add{margin-left:auto}
+  html[data-look="outlook"] .cal-link-btn span{display:none}
+}
 html[data-look="outlook"] .cal-grid{border:1px solid var(--ol-line)!important;border-radius:var(--ol-radius)!important;box-shadow:none!important;background:var(--ol-pane)}
 html[data-look="outlook"] .cal-dow{font-size:12px!important;font-weight:600!important;color:var(--ol-ink-2)!important;letter-spacing:0!important;text-transform:none!important}
-html[data-look="outlook"] .cal-cell{min-height:96px;border-color:var(--ol-line)!important}
+html[data-look="outlook"] .cal-cell{border-color:var(--ol-line)!important}
+@media (min-width:900px){ html[data-look="outlook"] .cal-cell{min-height:96px} }
 html[data-look="outlook"] .cal-cell:hover{background:var(--ol-hover)}
 html[data-look="outlook"] .cal-cell.sel{background:var(--ol-sel)}
 html[data-look="outlook"] .cal-cell.today .cal-n{background:var(--ol-accent)!important;color:var(--ol-accent-ink)!important;border:0!important}

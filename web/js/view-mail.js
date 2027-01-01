@@ -260,7 +260,7 @@ Views.mail = function(el, folder){
     if(!Store.state.prefs.messageTabs) ui.tabs=[];
     if(!ui.tabs.includes(id)) ui.tabs.push(id);
     ui.activeTab = id;
-    await markThreadRead(id);
+    markThreadRead(id).catch(()=>{});   // the mail opens now; "read" reaches the server on its own
     renderTabs(); renderReader(); renderList(); App.refreshNav();
     document.body.classList.add("reader-open");
     if(compact() && !(history.state&&history.state.dmailReader)) history.pushState({dmailReader:true}, "");
@@ -284,7 +284,7 @@ Views.mail = function(el, folder){
         <button class="t-x" data-xtab="${id}" aria-label="Close tab">×</button></div>`; }).join("");
     tabsEl.querySelectorAll("[data-tab]").forEach(t=> t.addEventListener("click", async ev=>{
       if(ev.target.closest("[data-xtab]")) return;
-      ui.activeTab = t.dataset.tab; await markThreadRead(ui.activeTab); renderTabs(); renderReader(); renderList();
+      ui.activeTab = t.dataset.tab; markThreadRead(ui.activeTab).catch(()=>{}); renderTabs(); renderReader(); renderList();
     }));
     tabsEl.querySelectorAll("[data-xtab]").forEach(x=> x.addEventListener("click", async ev=>{ ev.stopPropagation(); closeTab(x.dataset.xtab); }));
   }

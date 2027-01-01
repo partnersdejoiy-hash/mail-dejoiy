@@ -230,7 +230,9 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
     let queue=Promise.resolve();
     const mutate=(data,apply)=>{const job=queue.then(async()=>{await this.request('action',data);apply();App.refreshNav();if(App.route==='mail')App.render();});queue=job.catch(()=>{});return job;};
     const ids=value=>Array.isArray(value)?value:[value];
-    Mail.setRead=(id,value=true)=>{const messageIds=(Array.isArray(id)?id:[id]).filter(messageId=>Mail.get(messageId));const next=value!==false;if(!messageIds.length||messageIds.every(messageId=>Mail.get(messageId).read===next))return Promise.resolve();return mutate({ids:messageIds,op:'read',value:next},()=>local.setRead(messageIds,next));};
+    Mail.setRead=(id,value=true)=>{const messageIds=(Array.isArray(id)?id:[id]).filter(messageId=>Mail.get(messageId));const next=value!==false;if(!messageIds.length||messageIds.every(messageId=>Mail.get(messageId).read===next))return Promise.resolve();/* read/unread shows at once (opening a mail never waits for the server); the server is told in the background */
+      local.setRead(messageIds,next);App.refreshNav();
+      const job=queue.then(()=>this.request('action',{ids:messageIds,op:'read',value:next})).catch(error=>{local.setRead(messageIds,!next);App.refreshNav();throw error;});queue=job.catch(()=>{});return job;};
     Mail.toggleStar=id=>{const value=!Mail.get(id).starred;return mutate({ids:[id],op:'star',value},()=>{Mail.get(id).starred=value;});};
     Mail.toggleImportant=id=>{const value=!Mail.get(id).important;return mutate({ids:[id],op:'important',value},()=>{Mail.get(id).important=value;});};
     Mail.moveTo=(value,folder)=>mutate({ids:ids(value),op:'move',folder},()=>local.moveTo(value,folder));

@@ -11,7 +11,7 @@ const read=(k,d)=>{ try{ return localStorage.getItem(k)??d; }catch(_){ return d;
 const write=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(_){ /* private window: lasts until the tab closes */ } };
 
 function setLook(v){
-  root.dataset.look=v; write(KEY,v);
+  root.dataset.look=v; write(KEY,v); window.Settings?.apply?.();
   // (the Outlook look opens the reading pane beside the list unless the person picked one: view-mail.js)
   render(); if(window.App) App.render();
 }
