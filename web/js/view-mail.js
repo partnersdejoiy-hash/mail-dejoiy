@@ -330,6 +330,8 @@ Views.mail = function(el, folder){
     return row("From", person(m.from.email, m.from.name)) + row("Reply to", m.replyTo&&m.replyTo!==m.from.email?person(m.replyTo):"")
       + row("To", (m.to||[]).map(a=>person(a)).join("")) + row("Cc", (m.cc||[]).map(a=>person(a)).join(""))
       + row("Date", esc(new Date(m.date).toLocaleString([], {day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}))); };
+  // reactions are kept by the mail's Message-ID (the same in every mailbox it reached); the demo has none
+  const rxKey = m => m.messageId || (window.Live?.enabled ? "" : "demo-"+m.id);
   const messageHtml = (m, open)=>`<article class="thread-message ${open?"open":""}" data-mid="${esc(m.id)}">
       <div class="tm-head" role="button" tabindex="0" aria-expanded="${open}">
         ${Profile.avatar(m.from.email, m.from.name, "r-avatar", m.risk?.level?false:m.verified)}
@@ -338,6 +340,7 @@ Views.mail = function(el, folder){
           <button class="tm-to" data-details aria-expanded="false" title="Show details">to ${esc(recipients(m))} <span class="tm-caret" aria-hidden="true">▾</span></button>
           <div class="tm-snip">${esc(strip(m.body)).slice(0,160)}</div></div>
         <div class="tm-side">${m.hasAttachment?Icons.get("paperclip"):""}<span class="tm-date">${fmtDate(m.date)}</span>
+          ${rxKey(m)?`<button class="icon-btn sm tm-act" data-mreact="${esc(rxKey(m))}" title="React" aria-label="React to this mail">${Reactions.ICON}</button>`:""}
           <button class="icon-btn sm tm-act" data-mreply="${esc(m.id)}" title="Reply" aria-label="Reply">${Icons.get("reply")}</button>
           <button class="icon-btn sm tm-act" data-mmore="${esc(m.id)}" title="More" aria-label="More options">${Icons.get("more")}</button></div>
       </div>
@@ -348,6 +351,7 @@ Views.mail = function(el, folder){
         ${(m.labels||[]).length?`<div class="thread-labels">${m.labels.map(chip).join(" ")}</div>`:""}
         ${AttachPreview.html(m.attachments)}
         <div class="r-body${m.risk?.level==="phishing"?" links-off":""}">${m.body}</div>
+        ${rxKey(m)?`<div class="rx-row" data-rx="${esc(rxKey(m))}" hidden></div>`:""}
       </div>
     </article>`;
   function renderReader(){
@@ -396,7 +400,7 @@ Views.mail = function(el, folder){
     Profile.brandLogos(readerEl);
     readerEl.scrollTop = 0;
     // measure once the pane is laid out (it may still be hidden while it opens), and again after images settle
-    AttachPreview.bind(readerEl); requestAnimationFrame(()=>{ ownDesign(readerEl); fitMail(readerEl); }); setTimeout(()=>{ ownDesign(readerEl); fitMail(readerEl); }, 400);
+    AttachPreview.bind(readerEl); Reactions.bind(readerEl); requestAnimationFrame(()=>{ ownDesign(readerEl); fitMail(readerEl); }); setTimeout(()=>{ ownDesign(readerEl); fitMail(readerEl); }, 400);
     const foldBtn=readerEl.querySelector("#thread-fold");
     if(foldBtn) foldBtn.addEventListener("click", ()=>{ ui.unfolded=true; renderReader(); });
     readerEl.querySelectorAll(".thread-message").forEach(article=>{

@@ -312,6 +312,8 @@ class AvatarStore:
 
 MAX_SIGNATURE_IMAGE_BYTES = 512*1024
 MEDIA_NAME = re.compile(r'([a-f0-9]{32})\.(png|jpg|gif)')
+MESSAGE_ID=re.compile(r'<[^<>\s"]{3,250}>')   # a mail's Message-ID header, as Zimbra gives it
+REACTIONS=('like','love','haha','wow','yay','sad')
 OWN_ASSET=re.compile(r'assets/(?:mail|brand)/[a-z0-9-]+\.(?:gif|png|svg)(?:\?v=\d+)?')   # our mail art: label banners, the logo in templates
 class MediaStore:
     """Signature images. They are fetched by recipients' mail apps, so they are public under an
@@ -1086,6 +1088,10 @@ class Zimbra:
         rest=src[len(self.media_prefix)-len('media/'):]
         # our mail art (the label banners, the logo in templates) and hosted signature images
         return bool(OWN_ASSET.fullmatch(rest)) or (rest.startswith('media/') and bool(MEDIA_NAME.fullmatch(rest[6:])))
+    def has_message(self, token, message_id):
+        """Is a mail with this Message-ID in this mailbox? (reactions are only for mail you have)"""
+        r=node(MAIL,'SearchRequest',{'types':'message','limit':'1'}); r.append(node(MAIL,'query',text='msgid:"'+message_id.replace('"','')+'"'))
+        return self.call(r,token).find('.//{'+MAIL+'}m') is not None
     def messages(self, token, offset=0, mailbox=''):
         folders=self.folder_map(token); reverse={v:k for k,v in folders.items()}; result=[]; more=False
         # "Always display external images" lets plain https images through; otherwise only our own hosted ones show.
@@ -4043,6 +4049,23 @@ class Handler(SimpleHTTPRequestHandler):
         try: z.remember_recipients(s['token'],data,email)
         except APIError: pass
         return out
+    def reactions(self, s, data):
+        """Outlook-style reactions, kept by the mail's Message-ID so everyone it reached on this server sees them.
+        get: {ids:[...]} -> {reactions:{id:{kind:[{email,name}]}}}; set: {id, kind} (kind '' takes yours back)."""
+        store=self.server.reactions
+        if data.get('op')=='get':
+            ids=[i for i in (data.get('ids') or [])[:100] if isinstance(i,str) and MESSAGE_ID.fullmatch(i)]
+            return {'reactions':{i:store.get(i) for i in ids}}
+        mid,kind=str(data.get('id') or ''),str(data.get('kind') or '')
+        if not MESSAGE_ID.fullmatch(mid): raise APIError('That mail can\'t take reactions.')
+        if kind and kind not in REACTIONS: raise APIError('Pick one of the reactions.')
+        if not self.server.zimbra.has_message(s['token'],mid): raise APIError('You can only react to mail in your mailbox.')
+        email=s['user']['email'].lower(); name=s['user'].get('name') or email
+        with self.server.reactions_lock:
+            r={k:[p for p in people if p.get('email')!=email] for k,people in store.get(mid).items()}
+            if kind: r.setdefault(kind,[]).append({'email':email,'name':name})
+            r={k:v for k,v in r.items() if v}; store.put(mid,r)
+        return {'reactions':r}
     def api_v1(self, method):
         """The automation API: Authorization: Bearer <API token>, only ever the token's own company domain.
         Any missing, wrong, expired or revoked token gets the same bare 401."""
@@ -4410,6 +4433,7 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path=='/api/draft': return self.reply(200,self.server.zimbra.write_message(s['token'],data,True))
             if self.path=='/api/action': return self.reply(200,self.server.zimbra.action(s['token'],data))
             if self.path=='/api/contacts': return self.reply(200,self.server.zimbra.contact_action(s['token'],data))
+            if self.path=='/api/reactions': return self.reply(200,self.reactions(s,data))
             if self.path=='/api/preferences': return self.reply(200,self.server.zimbra.save_preferences(s['token'],data))
             if self.path=='/api/settings':
                 result={}
@@ -4469,6 +4493,8 @@ def serve():
     server.outcomes=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('outcomes.sqlite')) if os.environ.get('SESSION_DB') else None),'outcomes')
     server.updates=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('updates.sqlite')) if os.environ.get('SESSION_DB') else None),'updates')
     server.passkeys=passkeys.Passkeys(AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('passkeys.sqlite')) if os.environ.get('SESSION_DB') else None),'passkeys'))
+    server.reactions_lock=threading.Lock()
+    server.reactions=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('reactions.sqlite')) if os.environ.get('SESSION_DB') else None),'reactions')
     server.ui_settings=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('settings.sqlite')) if os.environ.get('SESSION_DB') else None),'ui_settings')
     server.mail_host=os.environ.get('MAIL_HOST') or parsed.hostname
     server.shine_origin=(os.environ.get('SHINE_ORIGIN') or 'https://app.shine.dejoiy.com').rstrip('/')

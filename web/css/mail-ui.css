@@ -471,3 +471,47 @@ body.att-viewing{overflow:hidden}
 .js-form input:focus{outline:none;border-color:#5b8cff}
 @media (prefers-color-scheme:dark){html[data-brightness="dark"] .js-chat{background:#242026;color:#f1edf2}html[data-brightness="dark"] .js-assistant{background:#332d36}html[data-brightness="dark"] .js-form input{background:#1c191e;color:#f1edf2;border-color:#4a4350}}
 .js-about{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#6b6470;margin-bottom:8px}.js-about img{border-radius:50%;background:#dbe7ff}
+
+/* Reactions: Dejoiy's Letter D emojis (reactions.js) */
+.rx-e{width:22px;height:22px;display:block;overflow:visible}
+.rx-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.rx-row[hidden]{display:none}
+.rx-chip{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px 0 6px;border-radius:999px;border:1.5px solid var(--line,#e2dbe3);background:var(--surface,#fff);cursor:pointer;font-size:13px;font-weight:700;color:var(--ink,#1d1a1f);transition:transform .15s,border-color .15s}
+.rx-chip:hover{border-color:#FF4FA3}.rx-chip:active{transform:scale(.94)}
+.rx-chip:focus-visible,.rx-opt:focus-visible{outline:2px solid #FF4FA3;outline-offset:2px}
+.rx-chip.mine{border-color:#FF4FA3;background:color-mix(in srgb,#FF4FA3 12%,var(--surface,#fff))}
+.rx-pop{position:fixed;z-index:2147482000;display:flex;gap:2px;padding:6px;border-radius:18px;background:#fff;border:2px solid #121212;box-shadow:4px 5px 0 #121212;animation:rx-in .18s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rx-in{from{opacity:0;transform:translateY(6px) scale(.9)}}
+.rx-opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:6px 6px 4px;border-radius:12px;width:58px}
+.rx-opt .rx-e{width:40px;height:40px;transition:transform .18s cubic-bezier(.2,1.6,.4,1)}
+.rx-opt span{font-size:11px;font-weight:700;color:#5c5560}
+.rx-opt:hover,.rx-opt:focus-visible{background:#fff1f8}.rx-opt:hover .rx-e,.rx-opt:focus-visible .rx-e{transform:translateY(-5px) scale(1.18)}
+.rx-opt.mine{background:#ffe3f1}
+@media (max-width:600px){.rx-opt{width:50px}.rx-opt .rx-e{width:34px;height:34px}}
+/* each emoji's own move: plays on hover in the picker and once when you react */
+.rx-e *{transform-box:fill-box;transform-origin:center}
+.rx-thumb{transform-origin:20% 100%}
+:is(.rx-opt:hover,.rx-opt:focus-visible,.rx-play) .rx-like .rx-thumb,:is(.rx-opt:hover,.rx-opt:focus-visible) .rx-like .rx-thumb,.rx-like.rx-play .rx-thumb{animation:rx-pump .7s ease-in-out infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-love .rx-fly,.rx-love.rx-play .rx-fly{animation:rx-fly 1.1s ease-out infinite}
+.rx-love .rx-f2{animation-delay:.35s!important}
+.rx-opt:is(:hover,:focus-visible) .rx-haha .rx-shake,.rx-haha.rx-play .rx-shake{animation:rx-shake .45s ease-in-out infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-haha .rx-tear,.rx-haha.rx-play .rx-tear{animation:rx-drip .9s ease-in infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-wow .rx-open,.rx-wow.rx-play .rx-open{animation:rx-flip .9s cubic-bezier(.3,1.5,.5,1) infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-wow .rx-o,.rx-wow.rx-play .rx-o{animation:rx-gasp .9s ease-in-out infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-yay .rx-confetti,.rx-yay.rx-play .rx-confetti{animation:rx-burst .9s ease-out infinite}
+.rx-opt:is(:hover,:focus-visible) .rx-sad .rx-droop,.rx-sad.rx-play .rx-droop{animation:rx-droop 1.4s ease-in-out infinite;transform-origin:50% 100%}
+.rx-opt:is(:hover,:focus-visible) .rx-sad .rx-tear,.rx-sad.rx-play .rx-tear{animation:rx-drip 1.4s ease-in infinite}
+.rx-play{animation:rx-pop .5s cubic-bezier(.2,1.8,.4,1)}
+.rx-chip .rx-play *{animation-iteration-count:2!important}
+@keyframes rx-pop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes rx-pump{0%,100%{transform:rotate(0)}40%{transform:rotate(-14deg) translateY(-4px)}}
+@keyframes rx-fly{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-26px) scale(1.1);opacity:0}}
+@keyframes rx-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes rx-drip{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+@keyframes rx-flip{0%,100%{transform:scaleY(1)}40%{transform:translateY(-8px) scaleY(-1)}}
+@keyframes rx-gasp{0%,100%{transform:scale(1)}40%{transform:scale(1.35)}}
+@keyframes rx-burst{0%{transform:scale(.4) rotate(0);opacity:0}30%{opacity:1}100%{transform:scale(1.4) rotate(40deg);opacity:0}}
+@keyframes rx-droop{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9) translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.rx-e *,.rx-play,.rx-pop{animation:none!important}}
+html[data-brightness="dark"] .rx-pop{background:#242026;border-color:#f3f2ee;box-shadow:4px 5px 0 #000}
+html[data-brightness="dark"] .rx-opt span{color:#cfc8d8}html[data-brightness="dark"] .rx-opt:hover{background:#3a2f3a}

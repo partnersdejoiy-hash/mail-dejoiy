@@ -165,6 +165,7 @@ html[data-brightness="dark"] .mail-card .thread-message .lbl{background:rgba(255
   .mail-card{overflow:clip}
   /* the sender line gets the width: reply lives at the bottom, more in the toolbar */
   .mail-card .thread-message .tm-act{display:none!important}
+  .mail-card .thread-message.open .tm-act[data-mreact]{display:inline-flex!important}   /* reacting stays one tap away, like Outlook */
   .mail-card .tm-head{gap:10px}
   .mail-card .tm-who{flex:1 1 0;min-width:0}
   .mail-card .tm-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
