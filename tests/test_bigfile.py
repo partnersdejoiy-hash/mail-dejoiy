@@ -33,3 +33,11 @@ class FileDropTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class FluidImages(unittest.TestCase):
+    def test_wide_picture_shrinks_to_the_column(self):
+        import zimbra
+        out = zimbra.fluid_images('<img src="https://a/b.gif" width="600" height="200" alt="">')
+        self.assertIn('width="520"', out); self.assertNotIn('height=', out); self.assertIn('max-width:100%', out)
+        small = zimbra.fluid_images('<img src="https://a/c.png" width="40" height="40" alt="">')
+        self.assertIn('width="40" height="40"', small)

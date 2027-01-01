@@ -914,6 +914,15 @@ def page_ink(colour):
     """Readable text on a page colour: white on dark pages, near-black on light ones."""
     n=int(colour[1:],16); lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255
     return '#FFFFFF' if lum<0.55 else '#1D1B20'
+def fluid_images(inner, most=520):
+    """Pictures in an outgoing message (a signature card, a pasted photo) shrink to the phone's width.
+    One wider than the message column made Gmail zoom the whole mail out, so all its text looked tiny."""
+    def fix(m):
+        tag=m.group(0); w=re.search(r' width="(\d+)"',tag)
+        if w and int(w.group(1))>most: tag=re.sub(r' height="\d+"','',tag.replace(w.group(0),f' width="{most}"'))
+        return tag[:-1]+' style="max-width:100%;height:auto;border:0">' if ' style=' not in tag else tag
+    return re.sub(r'<img\b[^>]*>',fix,inner)
+
 def email_template(inner, label, app_url, page=''):
     """Outgoing mail: an animated :D banner in the label colour, the message, and a Dejoiy Mail footer.
     The banner and logo are images, so dark-mode mail apps cannot recolour them; tables and inline
@@ -929,7 +938,7 @@ def email_template(inner, label, app_url, page=''):
         f'<a href="{app}"><img src="{app}/assets/mail/banner-{key}.gif" width="594" alt="{html.escape(name or "Dejoiy Mail")}" '
         f'style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0"></a></td></tr>'
         f'<tr><td bgcolor="{sheet}" style="background:{sheet};border:3px solid #121212;border-top:0;border-radius:0 0 24px 24px;padding:26px 28px 30px;'
-        f'color:{ink};font:16px/1.6 Arial,Helvetica,sans-serif">{own}{inner}</td></tr>'
+        f'color:{ink};font:16px/1.6 Arial,Helvetica,sans-serif">{own}{fluid_images(inner)}</td></tr>'
         f'<tr><td align="center" style="padding:26px 8px 6px">'
         f'<a href="{app}" style="text-decoration:none"><img src="{app}/assets/mail/footer-logo.png" alt="Dejoiy Mail" width="160" '
         f'style="display:block;width:160px;height:auto;border:0;margin:0 auto 10px"></a>'
@@ -954,7 +963,7 @@ def joi_template(inner, app_url):
         f'<td valign="bottom" align="right" width="150"><img src="{a}joi-peek.gif?v=8" width="150" height="140" alt="Joi peeking out to say hi" style="display:block;border:0;width:150px;height:140px"></td>'
         f'</tr></table></td></tr>'
         f'<tr><td style="background:#d4f53c;padding:9px 28px;border-top:2px solid #121212;border-bottom:2px solid #121212;font:700 13px/1.4 {font};color:#121212">Joi is feeling: happy to write to you</td></tr>'
-        f'<tr><td style="padding:26px 28px 10px;color:#121212;font:400 16px/1.6 {font}">{inner}'
+        f'<tr><td style="padding:26px 28px 10px;color:#121212;font:400 16px/1.6 {font}">{fluid_images(inner,500)}'
         f'<p style="margin:18px 0 14px;font:400 16px/1.6 {font};color:#121212">Love,<br><b>Joi</b> &#128153;</p></td></tr>'
         f'<tr><td style="padding:16px 28px 20px;border-top:2px dashed #121212"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
         f'<td valign="middle" width="52"><a href="{app}"><img src="{a}dmail-logo.gif" width="44" height="44" alt="Dejoiy Mail" style="display:block;border:0"></a></td>'
