@@ -12,11 +12,28 @@ Views.today = function(el){
   const first = String(s.user?.name||"").split(" ")[0] || "there";
   const unread = Mail.threadList("inbox").filter(e=>e.unreadCount>0).slice(0,5);
 
+  // the apps, like a phone's home screen: one tap to each, with what's waiting on it
+  const apps = [
+    ["mail:inbox","mail","Mail",c.unread?`${c.unread} unread`:"All read","pink"],
+    ["shine","chat","Chat","Shine","blue"],
+    ["calendar","calendar","Calendar","Your day","yellow"],
+    ["notes","note","Notes","Jot it down","green"],
+    ["contacts","contacts","Contacts","Your people","lilac"],
+    ["settings","settings","Settings","Make it yours","orange"]];
   el.innerHTML = `<div class="home">
     <header class="home-head">
       <div><h1>${greet}, ${esc(first)}</h1><p>${esc(todayStr)}</p></div>
-      <button class="home-unread" data-go="mail:inbox"><b>${c.unread||0}</b><span>unread ${c.unread===1?"message":"messages"}</span><i aria-hidden="true">${Icons.get("next")}</i></button>
     </header>
+
+    <nav class="home-apps" aria-label="Apps">${apps.map(([go,ico,name,sub,tone])=>`
+      <button class="home-app" data-tone="${tone}" ${go==="shine"?"data-shine":`data-go="${go}"`}>
+        <span class="ha-ico" aria-hidden="true">${Icons.get(ico)}</span><b>${name}</b><small>${esc(sub)}</small>
+      </button>`).join("")}</nav>
+
+    <section aria-labelledby="home-cal-h">
+      <div class="home-row"><h2 id="home-cal-h">Today</h2><button class="btn sm" data-go="calendar">Open calendar</button></div>
+      <div class="home-day" id="home-day"><p class="home-empty">Looking at your calendar…</p></div>
+    </section>
 
     <section aria-labelledby="home-upd-h">
       <div class="home-row"><h2 id="home-upd-h">What's new</h2>
@@ -41,6 +58,22 @@ Views.today = function(el){
   el.querySelectorAll("[data-open]").forEach(b=> b.addEventListener("click", ()=>{ const id=b.dataset.open; App.go("mail:inbox");
     setTimeout(()=>{ if(App.ui._mail) App.ui._mail.openTab(id); }, 80); }));
   el.querySelector("#home-theme").addEventListener("click", ()=> document.getElementById("theme-btn")?.click());
+  el.querySelector("[data-shine]")?.addEventListener("click", ()=> window.ShineDock ? ShineDock.open() : App.go("chat"));
+
+  // today's events, soonest first
+  const day=new Date(); day.setHours(0,0,0,0); const from=day.getTime(), to=from+86400000, dayBox=el.querySelector("#home-day");
+  const hm=t=>new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  (Views.calendarEvents ? Views.calendarEvents(from,to) : Promise.resolve([])).then(list=>{
+    if(App.route!=="today") return;
+    const now=Date.now(), items=(list||[]).filter(e=>e.end>now||e.allDay).sort((a,b)=>a.start-b.start).slice(0,4);
+    dayBox.innerHTML = items.length ? items.map(e=>`<button class="home-ev" data-go="calendar">
+        <span class="he-time">${e.allDay||e.end-e.start>=86400000?"All day":`${hm(e.start)}<small>${hm(e.end)}</small>`}</span>
+        <span class="he-main"><b>${esc(e.title||"(no title)")}</b>${e.location?`<small>${esc(e.location)}</small>`:""}</span>
+        ${e.start<=now&&e.end>now?`<span class="he-now">Now</span>`:""}
+      </button>`).join("")
+      : `<p class="home-empty">Nothing else on your calendar today. <button class="home-link" data-go="calendar">Plan something</button></p>`;
+    dayBox.querySelectorAll("[data-go]").forEach(b=> b.addEventListener("click", ()=> App.go(b.dataset.go)));
+  }).catch(()=>{ if(App.route==="today") dayBox.innerHTML=`<p class="home-empty">Your calendar couldn't load right now.</p>`; });
   Profile.brandLogos(el);
 
   const strip = el.querySelector("#home-strip");
@@ -55,7 +88,7 @@ Views.today = function(el){
       .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date).slice(0,12);
     strip.innerHTML = posts.length ? posts.map(p=>{ const K=Updates.KINDS[p.kind]||Updates.KINDS.news, img=Updates.cover(p);
       return `<button class="home-card" data-kind="${esc(p.kind||"news")}" data-go="${p.go}">
-        <span class="hc-cover">${img?`<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="hc-emoji" aria-hidden="true">${K.emoji}</span></span>
+        <span class="hc-cover">${img?`<img src="${esc(img)}" alt="" decoding="async" onerror="this.remove()">`:""}<span class="hc-emoji" aria-hidden="true">${K.emoji}</span></span>
         <span class="hc-body"><small>${esc(p.from)} · ${K.label}${p.pinned?" · Pinned":""}</small><b>${esc(p.title)}</b><span>${esc(String(p.body||"").slice(0,110))}</span></span>
       </button>`; }).join("") : `<p class="home-empty">No updates yet. Posts from Dejoiy and your company show up here.</p>`;
     strip.querySelectorAll("[data-go]").forEach(b=> b.addEventListener("click", ()=> App.go(b.dataset.go)));

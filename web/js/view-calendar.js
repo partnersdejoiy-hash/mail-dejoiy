@@ -68,6 +68,7 @@ const api = {
 /* this device keeps its own marks in demo mode */
 const withDone = list => Live.enabled ? list : list.map(e=>{ const o=(Store.state.calDone||{})[`${e.id}|${e.start}`]; return o?{...e, done:true, outcome:o}:e; });
 
+Views.calendarEvents = (from,to)=>api.events(from,to);   // Home shows today's events
 Views.calendar = function(el){
   const wide = ()=> matchMedia("(min-width:900px)").matches;
   // the Outlook look adds Outlook's Day and Week views (hours down the side) and opens on the week

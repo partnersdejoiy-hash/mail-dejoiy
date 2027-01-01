@@ -327,9 +327,9 @@ html[data-look="outlook"][data-scenic="true"] #topbar{background:rgba(20,14,22,.
 @media (max-width:1199px) and (pointer:coarse), (max-width:1023px){
   html[data-look="outlook"][data-scenic="true"] #topbar{background:linear-gradient(180deg,rgba(20,14,22,.72),rgba(20,14,22,.4))!important;
     backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important}
-  html[data-look="outlook"][data-scenic="true"] #topbar :is(.ph-name,.ph-sub,.icon-btn,.icon-btn .ui-icon,#ph-title){color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-  html[data-look="outlook"][data-scenic="true"] #topbar .ph-sub{color:rgba(255,255,255,.82)!important}
-  html[data-look="outlook"][data-scenic="true"] #topbar .ph-name::after{border-color:rgba(255,255,255,.8)!important}
+  html[data-look="outlook"] #topbar :is(.ph-name,.ph-sub,.icon-btn,.icon-btn .ui-icon,#ph-title){color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+  html[data-look="outlook"] #topbar .ph-sub{color:rgba(255,255,255,.82)!important}
+  html[data-look="outlook"] #topbar .ph-name::after{border-color:rgba(255,255,255,.8)!important}
   html[data-look="outlook"][data-scenic="true"] :is(#shell,#view,#view .mail-wrap){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   html[data-look="outlook"][data-scenic="true"] #view :is(.list-col,.reader-col){background:color-mix(in srgb,var(--ol-pane) 66%,transparent)!important;backdrop-filter:none!important}
   html[data-look="outlook"][data-scenic="true"] #view :is(.msg-list,.mail-filterbar,.msg-tabs,.list-toolbar,.mail-heading,.message-group,.msg-row:not([data-tone]),.msg-row[data-tone=""]){background:transparent!important;backdrop-filter:none!important}

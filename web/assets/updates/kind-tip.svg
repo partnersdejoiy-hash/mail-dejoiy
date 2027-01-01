@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="Tip">
+<rect width="960" height="600" fill="#FFD23F"/>
+<circle cx="110" cy="100" r="140" fill="#2DD4BF"/>
+<circle cx="870" cy="530" r="150" fill="#FF4FA3"/>
+<circle cx="820" cy="110" r="26" fill="#121212"/><circle cx="170" cy="500" r="18" fill="#fff" stroke="#121212" stroke-width="10"/>
+<g transform="translate(320 70)">
+<circle cx="174" cy="174" r="150" fill="#121212"/>
+<circle cx="160" cy="160" r="150" fill="#fff" stroke="#121212" stroke-width="10"/>
+<path d="M110 300 V360 H210 V300" fill="#D4F53C" stroke="#121212" stroke-width="10" stroke-linejoin="round"/>
+<path d="M120 400 H200" stroke="#121212" stroke-width="16" stroke-linecap="round"/>
+<path d="M115 190 Q160 110 205 190" fill="none" stroke="#FF4FA3" stroke-width="18" stroke-linecap="round"/>
+<path d="M-40 160 h-50 M360 160 h50 M10 20 l-34 -34 M310 20 l34 -34" stroke="#121212" stroke-width="16" stroke-linecap="round"/>
+</g>
+</svg>

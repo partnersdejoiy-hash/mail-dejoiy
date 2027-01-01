@@ -45,7 +45,8 @@ const readFile = file => new Promise((ok,fail)=>{ const r=new FileReader(); r.on
 
 /* The Home page shows the same posts as a strip of cards. */
 window.Updates = { load, KINDS, cover(post){ const f=(post.files||[]).find(f=>f.image);
-  return f ? fileUrl(f) : /^\/assets\/updates\/[a-z0-9-]+\.svg$/.test(post.art||"") ? post.art : post.photo ? "/api/public/photo/"+encodeURIComponent(post.photo.id) : ""; } };
+  return f ? fileUrl(f) : /^\/assets\/updates\/[a-z0-9-]+\.svg$/.test(post.art||"") ? post.art : post.photo ? "/api/public/photo/"+encodeURIComponent(post.photo.id)
+    : "/assets/updates/kind-"+(KINDS[post.kind]?post.kind:"news")+".svg?v=1"; } };   // every card gets a picture: its kind's illustration
 
 Views.updates = function(el, box){
   const route = box==="dejoiy" ? "news" : "company";

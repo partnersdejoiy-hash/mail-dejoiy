@@ -205,19 +205,15 @@ const LiveThemes={
       const fresh=!state.s||w!==state.w;state.w=w;state.h=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);
       if(fresh)state.s=scene.init(w,h,rng(id.length*977+13));return true;};
     const frame=t=>{c.clearRect(0,0,state.w,state.h);scene.draw(c,state.w,state.h,t,state.s);};
-    /* Phones: 15 frames a second, and the scene holds still while a finger is on the screen or the page
-       scrolls, so taps, opening a mail and scrolling get the whole phone. Computers keep 30. */
-    const touch=matchMedia("(pointer:coarse)").matches, gap=touch?66:33;
-    const hold=()=>{state.busyUntil=performance.now()+900;};
-    if(touch){for(const ev of ["touchstart","touchmove","scroll","wheel"])window.addEventListener(ev,hold,{passive:true,capture:true});}
-    state.unhold=()=>{for(const ev of ["touchstart","touchmove","scroll","wheel"])window.removeEventListener(ev,hold,{capture:true});};
-    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<gap||now<(state.busyUntil||0))return;state.last=now;frame((now-state.t0)/1000);};
+    // phones draw 15 frames a second (computers 30): smooth enough to look alive, light enough for taps and scrolling
+    const gap=matchMedia("(pointer:coarse)").matches?66:33;
+    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<gap)return;state.last=now;frame((now-state.t0)/1000);};
     state.onResize=()=>{if(size())frame((performance.now()-state.t0)/1000);};
     size();window.addEventListener("resize",state.onResize);
     if(reduced())frame(8);else state.raf=requestAnimationFrame(loop);
     run=state;
   },
-  stop(){if(!run)return;cancelAnimationFrame(run.raf);run.unhold?.();window.removeEventListener("resize",run.onResize);run.cv.remove();run=null;},
+  stop(){if(!run)return;cancelAnimationFrame(run.raf);window.removeEventListener("resize",run.onResize);run.cv.remove();run=null;},
   /* A still frame of the scene for theme pickers, cached as a data URL. */
   thumb(id){
     if(thumbs[id])return thumbs[id];

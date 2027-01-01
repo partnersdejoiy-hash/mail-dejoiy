@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="News">
+<rect width="960" height="600" fill="#FF4FA3"/>
+<circle cx="110" cy="100" r="140" fill="#FFD23F"/>
+<circle cx="870" cy="530" r="150" fill="#4DA3FF"/>
+<circle cx="820" cy="110" r="26" fill="#121212"/><circle cx="170" cy="500" r="18" fill="#fff" stroke="#121212" stroke-width="10"/>
+<g transform="translate(230 150) rotate(-6 250 150)">
+<path d="M14 94 L330 14 V300 L14 220 Z" fill="#121212" transform="translate(14 14)"/>
+<path d="M14 94 L330 14 V300 L14 220 Z" fill="#fff" stroke="#121212" stroke-width="10"/>
+<rect x="-70" y="94" width="90" height="126" rx="20" fill="#D4F53C" stroke="#121212" stroke-width="10"/>
+<path d="M40 222 L70 340 H140 L120 236" fill="#fff" stroke="#121212" stroke-width="10" stroke-linejoin="round"/>
+<path d="M380 80 l80 -40 M390 160 h90 M380 240 l80 40" stroke="#121212" stroke-width="16" stroke-linecap="round"/>
+</g>
+</svg>

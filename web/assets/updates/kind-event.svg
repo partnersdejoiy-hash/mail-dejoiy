@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="Event">
+<rect width="960" height="600" fill="#4DA3FF"/>
+<circle cx="110" cy="100" r="140" fill="#FF4FA3"/>
+<circle cx="870" cy="530" r="150" fill="#D4F53C"/>
+<circle cx="820" cy="110" r="26" fill="#121212"/><circle cx="170" cy="500" r="18" fill="#fff" stroke="#121212" stroke-width="10"/>
+<g transform="translate(300 100)">
+<path d="M40 380 L160 40 L320 300 Z" fill="#121212" transform="translate(14 14)"/>
+<path d="M40 380 L160 40 L320 300 Z" fill="#FFD23F" stroke="#121212" stroke-width="10" stroke-linejoin="round"/>
+<path d="M100 210 L230 250 M70 300 L270 330" stroke="#FF4FA3" stroke-width="22" stroke-linecap="round"/>
+<circle cx="330" cy="60" r="20" fill="#FF4FA3" stroke="#121212" stroke-width="10"/><rect x="380" y="180" width="34" height="34" rx="6" fill="#fff" stroke="#121212" stroke-width="10" transform="rotate(20 397 197)"/>
+<circle cx="-30" cy="120" r="16" fill="#D4F53C" stroke="#121212" stroke-width="10"/><path d="M260 -10 l30 20 M400 110 l40 -10" stroke="#121212" stroke-width="14" stroke-linecap="round"/>
+</g>
+</svg>
