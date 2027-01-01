@@ -200,18 +200,24 @@ const LiveThemes={
     const state={id,host,cv,raf:0,last:0,t0:performance.now()};
     /* Sized to the background box (the tallest screen), not the visible window: on phones the window
        shrinks and grows with every keyboard and toolbar change, and redrawing the scene then made it jump. */
-    const size=()=>{const dpr=Math.min(window.devicePixelRatio||1,1.5),w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight;
+    const size=()=>{const dpr=Math.min(window.devicePixelRatio||1,matchMedia("(pointer:coarse)").matches?1:1.5),w=host.clientWidth||window.innerWidth,h=host.clientHeight||window.innerHeight;
       if(state.s&&w===state.w&&Math.abs(h-state.h)<160)return false;
       const fresh=!state.s||w!==state.w;state.w=w;state.h=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);
       if(fresh)state.s=scene.init(w,h,rng(id.length*977+13));return true;};
     const frame=t=>{c.clearRect(0,0,state.w,state.h);scene.draw(c,state.w,state.h,t,state.s);};
-    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<33)return;state.last=now;frame((now-state.t0)/1000);};
+    /* Phones: 15 frames a second, and the scene holds still while a finger is on the screen or the page
+       scrolls, so taps, opening a mail and scrolling get the whole phone. Computers keep 30. */
+    const touch=matchMedia("(pointer:coarse)").matches, gap=touch?66:33;
+    const hold=()=>{state.busyUntil=performance.now()+900;};
+    if(touch){for(const ev of ["touchstart","touchmove","scroll","wheel"])window.addEventListener(ev,hold,{passive:true,capture:true});}
+    state.unhold=()=>{for(const ev of ["touchstart","touchmove","scroll","wheel"])window.removeEventListener(ev,hold,{capture:true});};
+    const loop=now=>{state.raf=requestAnimationFrame(loop);if(now-state.last<gap||now<(state.busyUntil||0))return;state.last=now;frame((now-state.t0)/1000);};
     state.onResize=()=>{if(size())frame((performance.now()-state.t0)/1000);};
     size();window.addEventListener("resize",state.onResize);
     if(reduced())frame(8);else state.raf=requestAnimationFrame(loop);
     run=state;
   },
-  stop(){if(!run)return;cancelAnimationFrame(run.raf);window.removeEventListener("resize",run.onResize);run.cv.remove();run=null;},
+  stop(){if(!run)return;cancelAnimationFrame(run.raf);run.unhold?.();window.removeEventListener("resize",run.onResize);run.cv.remove();run=null;},
   /* A still frame of the scene for theme pickers, cached as a data URL. */
   thumb(id){
     if(thumbs[id])return thumbs[id];

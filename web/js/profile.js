@@ -36,8 +36,18 @@ const Profile = {
   avatar(email, name, cls, brand){
     const url=this.photo(email), key=String(email||"").toLowerCase();
     const dot = window.Presence ? Presence.dot(email) : "";
+    // a colleague (same company as you) shows their Dejoiy / Shine photo even before the list knew they had one
+    const mate = !url && window.Live?.enabled && brand!==false && this.colleague(key);
+    const ask = key && !NO_LOGO.has(key) && (brand || mate);
     return url ? `<span class="${cls} has-photo pres-host" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy">${dot}</span>`
-      : `<span class="${cls} pres-host" aria-hidden="true" style="--h:${hue(email||name)}"${brand&&key&&!NO_LOGO.has(key)?` data-sender="${esc(key)}" data-brand="${esc(brand)}"`:""}><span class="av-initials">${esc(initials(name||email||"?"))}</span>${dot}</span>`;
+      : `<span class="${cls} pres-host" aria-hidden="true" style="--h:${hue(email||name)}"${ask?` data-sender="${esc(key)}" data-brand="${esc(brand||"")}"${mate?' data-mate="1"':""}`:""}><span class="av-initials">${esc(initials(name||email||"?"))}</span>${dot}</span>`;
+  },
+  /* same company: the part after @ matches yours, or one is a sub-domain of the other (corp.dejoiy.com and dejoiy.com) */
+  colleague(key){
+    const mine=String(window.Store?.state?.user?.email||"").toLowerCase().split("@")[1], theirs=String(key||"").split("@")[1];
+    if(!mine||!theirs) return false;
+    const base=d=>d.split(".").slice(-2).join(".");
+    return base(mine)===base(theirs);
   },
   /* Swap initials for the sender's photo or logo where one exists. Senders without one are remembered, so they're asked once.
      No lazy loading: a lazy image that is not on the page yet never loads. */
@@ -46,9 +56,10 @@ const Profile = {
     root.querySelectorAll("[data-sender]").forEach(el=>{ const email=el.dataset.sender, domain=el.dataset.brand; el.removeAttribute("data-sender");
       if(NO_LOGO.has(email)) return;
       const img=new Image(); img.alt="";
-      img.onload=()=>{ const initialsEl=el.querySelector(".av-initials"); if(initialsEl) initialsEl.replaceWith(img); el.classList.add("has-photo","is-brand"); el.title="Verified sender: "+domain; };
+      const mate=el.dataset.mate==="1"; el.removeAttribute("data-mate");
+      img.onload=()=>{ const initialsEl=el.querySelector(".av-initials"); if(initialsEl) initialsEl.replaceWith(img); el.classList.add("has-photo"); if(!mate){ el.classList.add("is-brand"); el.title="Verified sender: "+domain; } };
       img.onerror=()=>NO_LOGO.add(email);
-      img.src="/api/sender-photo?email="+encodeURIComponent(email); });
+      img.src=(mate?"/api/avatar?email=":"/api/sender-photo?email=")+encodeURIComponent(email); });
   },
 
   /* Profile photos are cropped to a centred square and kept small, so lists stay fast. */

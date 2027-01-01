@@ -28,7 +28,7 @@ Views.today = function(el){
       <div class="home-row"><h2 id="home-mail-h">Waiting for you</h2><button class="btn sm" data-go="mail:unread">All unread</button></div>
       <div class="home-mail">${unread.length ? unread.map(e=>`
         <button class="home-mail-row" data-open="${esc(e.latest.id)}">
-          ${Profile.avatar(e.latest.from?.email, e.latest.from?.name, "m-avatar")}
+          ${Profile.avatar(e.latest.from?.email, e.latest.from?.name, "m-avatar", e.latest.risk?.level?false:e.latest.verified)}
           <span class="hm-main"><b>${esc(e.latest.from?.name||e.latest.from?.email||"")}</b><span>${esc(e.subject||"(no subject)")}</span></span>
           <time>${fmtDate(e.date)}</time>
         </button>`).join("") : `<p class="home-empty">You're all caught up.</p>`}</div>
@@ -41,6 +41,7 @@ Views.today = function(el){
   el.querySelectorAll("[data-open]").forEach(b=> b.addEventListener("click", ()=>{ const id=b.dataset.open; App.go("mail:inbox");
     setTimeout(()=>{ if(App.ui._mail) App.ui._mail.openTab(id); }, 80); }));
   el.querySelector("#home-theme").addEventListener("click", ()=> document.getElementById("theme-btn")?.click());
+  Profile.brandLogos(el);
 
   const strip = el.querySelector("#home-strip");
   const step = dir => strip.scrollBy({left: dir*Math.max(280, strip.clientWidth*0.8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
