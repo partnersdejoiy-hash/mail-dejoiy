@@ -91,6 +91,24 @@ const Reactions = (()=>{
       const chip = e.target.closest(".rx-chip"); if(chip){ e.stopPropagation(); set(root, chip.parentElement.dataset.rx, chip.dataset.rxk); }
     });
   }
-  return {bind, emoji, ICON, KINDS, NAME, close: closePicker};
+  /* "Deepak reacted Love to …": Outlook tells you when someone reacts to your mail. Checked with new mail. */
+  const SAY = {like:"👍", love:"❤️", haha:"😂", wow:"😮", yay:"🎉", sad:"😢"};
+  async function news(){
+    if(!live()) return;
+    let items = [];
+    try{ items = (await Live.request("reactions", {op:"news"})).news || []; }catch(_){ return; }
+    for(const n of items.slice(-3)){
+      cache.delete(n.id);
+      const text = `${n.name || n.email} reacted ${SAY[n.kind]||""} ${NAME[n.kind]||""} to “${n.subject || "your mail"}”`;
+      const open = () => { const m = Store.state.emails.find(x => x.messageId === n.id); if(!m) return; App.ui.folder = m.folder; App.go("mail:"+m.folder); setTimeout(() => App.ui._mail?.openTab(m.id), 80); };
+      if(document.hidden && "Notification" in window && Notification.permission === "granted"){
+        try{ const note = new Notification(text, {icon:"/assets/icons/icon-192.png", tag:"dmail-react-"+n.id}); note.onclick = () => { window.focus(); open(); note.close(); }; }catch(_){}
+      } else window.App?.toast?.(text, {label:"Open", fn:open});
+    }
+    if(items.length > 3) window.App?.toast?.(`${items.length - 3} more reactions to your mail`);
+    const reader = document.getElementById("reader");
+    if(items.length && reader) bind(reader);      // the open mail shows the new reactions
+  }
+  return {bind, emoji, ICON, KINDS, NAME, news, close: closePicker};
 })();
 window.Reactions = Reactions;

@@ -314,6 +314,8 @@ MAX_SIGNATURE_IMAGE_BYTES = 512*1024
 MEDIA_NAME = re.compile(r'([a-f0-9]{32})\.(png|jpg|gif)')
 MESSAGE_ID=re.compile(r'<[^<>\s"]{3,250}>')   # a mail's Message-ID header, as Zimbra gives it
 REACTIONS=('like','love','haha','wow','yay','sad')
+MCP_DAILY_SENDS=int(os.environ.get('MCP_DAILY_SENDS','40'))   # people a mailbox may mail through Claude in a day
+MCP_MAX_PER_MAIL=int(os.environ.get('MCP_MAX_PER_MAIL','10'))
 OWN_ASSET=re.compile(r'assets/(?:mail|brand)/[a-z0-9-]+\.(?:gif|png|svg)(?:\?v=\d+)?')   # our mail art: label banners, the logo in templates
 class MediaStore:
     """Signature images. They are fetched by recipients' mail apps, so they are public under an
@@ -1089,12 +1091,15 @@ class Zimbra:
         # our mail art (the label banners, the logo in templates) and hosted signature images
         return bool(OWN_ASSET.fullmatch(rest)) or (rest.startswith('media/') and bool(MEDIA_NAME.fullmatch(rest[6:])))
     def has_message(self, token, mail_id, message_id):
-        """Is this mail (its id in this mailbox) the one with this Message-ID? Only your own mail opens with your token."""
-        if not re.fullmatch(r'\d{1,12}',str(mail_id or '')): return False
+        """Is this mail (its id in this mailbox) the one with this Message-ID? Only your own mail opens with your token.
+        Returns {'sender','subject'} when it is, None when it is not."""
+        if not re.fullmatch(r'\d{1,12}',str(mail_id or '')): return None
         r=node(MAIL,'GetMsgRequest'); r.append(node(MAIL,'m',{'id':str(mail_id)}))
         try: m=self.call(r,token).find('.//{'+MAIL+'}m')
-        except APIError: return False
-        return m is not None and (m.get('mid') or (m.findtext('{'+MAIL+'}mid') or '').strip())==message_id
+        except APIError: return None
+        if m is None or (m.get('mid') or (m.findtext('{'+MAIL+'}mid') or '').strip())!=message_id: return None
+        sender=next((e.get('a','') for e in m.findall('{'+MAIL+'}e') if e.get('t')=='f'),'')
+        return {'sender':sender.lower(),'subject':(m.findtext('{'+MAIL+'}su') or '').strip()}
     def messages(self, token, offset=0, mailbox=''):
         folders=self.folder_map(token); reverse={v:k for k,v in folders.items()}; result=[]; more=False
         # "Always display external images" lets plain https images through; otherwise only our own hosted ones show.
@@ -1131,6 +1136,16 @@ class Zimbra:
                 'risk':self.risk_of(m,sender,rich,value,attachments,subject.text or '' if subject is not None else '',mailbox),'folder':reverse.get(m.get('l'),'other'),'read':'u' not in flags,'starred':'f' in flags,'important':'+' in flags or '!' in flags,'date':int(m.get('d','0')),'labels':[label for label in m.get('tn','').split(',') if label],'hasAttachment':bool(attachments),'attachments':attachments})
         return {'emails':result,'more':more,'limit':50,'offset':offset,'nextOffset':offset+len(out.findall('{'+MAIL+'}m'))}
     own_domains=()   # Dejoiy's own domains: mail pretending to come from them is marked (set when the server starts)
+    domain_list=None  # every domain this server runs (admin-mail), set when the server starts
+    _domains=((),0.0)
+    def company_domains(self):
+        """The domains on this server, refreshed every 10 minutes: their mail is never marked as spam or phishing."""
+        found,at=self._domains
+        if self.domain_list and time.time()-at>600:
+            try: found=tuple(self.domain_list())
+            except Exception: pass   # the old list stays until the admin service answers again
+            self._domains=(found,time.time())
+        return found
     def risk_of(self, m, sender, rich, text, attachments, subject, mailbox=''):
         """Spam/phishing mark for one fetched message (security.risk on what our mail server stamped and what it shows)."""
         heads={}
@@ -1143,7 +1158,7 @@ class Zimbra:
             reply_to=next((e.get('a','') for e in m.findall('{'+MAIL+'}e') if e.get('t')=='r'),''),subject=subject,html_body=rich or '',text_body=text or '',
             attachments=[a['name'] for a in attachments],auth=security.auth_results(heads.get('authentication-results'),authserv),
             spam_flag=(heads.get('x-spam-flag') or [''])[0] or ('YES' if status.lower().startswith('yes') else ''),spam_score=score,
-            verified=bool(verified_sender(heads.get('authentication-results',[]),address,authserv)),own_domains=self.own_domains,recipient=mailbox)
+            verified=bool(verified_sender(heads.get('authentication-results',[]),address,authserv)),own_domains=self.own_domains,recipient=mailbox,trusted_domains=self.company_domains())
     def verdict(self, token, msg_id, mailbox):
         """One message's mark, for the security watcher (headers and bodies only; nothing is changed in the mailbox)."""
         req=node(MAIL,'GetMsgRequest'); wanted=node(MAIL,'m',{'id':str(msg_id),'read':'0','html':'1','neuter':'1'})
@@ -4036,6 +4051,13 @@ class Handler(SimpleHTTPRequestHandler):
         blocked=self.outside_blocked(s,data)
         if blocked: raise mcp.ToolError(blocked['error'])
         everyone=[a.strip() for k in ('to','cc','bcc') for a in re.split(r'[,;\n]+',str(data.get(k,''))) if a.strip()]
+        # outreach through Claude stays small, so the company's domains keep a good name with Gmail and Outlook
+        if len(everyone)>MCP_MAX_PER_MAIL: raise mcp.ToolError(f'Through Claude a mail can go to at most {MCP_MAX_PER_MAIL} people. Send it to fewer, or write separate mails.')
+        day=email.lower()+':'+time.strftime('%Y-%m-%d')
+        with self.server.reactions_lock:
+            used=int(self.server.mcp_sends.get(day).get('n',0))
+            if used+len(everyone)>MCP_DAILY_SENDS: raise mcp.ToolError(f'Today\'s limit for mail sent through Claude is {MCP_DAILY_SENDS} people ({used} so far), to protect your domain from being marked as spam. It resets at midnight; the draft is still in Drafts.')
+            self.server.mcp_sends.put(day,{'n':used+len(everyone)})
         started=time.time()
         try:
             own=None if email.lower() in JOI_MAILBOXES else self.relay_route(s,data)
@@ -4056,18 +4078,31 @@ class Handler(SimpleHTTPRequestHandler):
         """Outlook-style reactions, kept by the mail's Message-ID so everyone it reached on this server sees them.
         get: {ids:[...]} -> {reactions:{id:{kind:[{email,name}]}}}; set: {id, kind} (kind '' takes yours back)."""
         store=self.server.reactions
+        if data.get('op')=='news':   # reactions to your mail since you last looked; handed out once
+            me=s['user']['email'].lower()
+            with self.server.reactions_lock:
+                items=self.server.reaction_news.get(me).get('items',[])
+                if items: self.server.reaction_news.put(me,{'items':[]})
+            return {'news':items}
         if data.get('op')=='get':
             ids=[i for i in (data.get('ids') or [])[:100] if isinstance(i,str) and MESSAGE_ID.fullmatch(i)]
             return {'reactions':{i:store.get(i) for i in ids}}
         mid,kind=str(data.get('id') or ''),str(data.get('kind') or '')
         if not MESSAGE_ID.fullmatch(mid): raise APIError('That mail can\'t take reactions.')
         if kind and kind not in REACTIONS: raise APIError('Pick one of the reactions.')
-        if not self.server.zimbra.has_message(s['token'],data.get('mailId'),mid): raise APIError('You can only react to mail in your mailbox.')
+        mail=self.server.zimbra.has_message(s['token'],data.get('mailId'),mid)
+        if not mail: raise APIError('You can only react to mail in your mailbox.')
         email=s['user']['email'].lower(); name=s['user'].get('name') or email
         with self.server.reactions_lock:
             r={k:[p for p in people if p.get('email')!=email] for k,people in store.get(mid).items()}
             if kind: r.setdefault(kind,[]).append({'email':email,'name':name})
             r={k:v for k,v in r.items() if v}; store.put(mid,r)
+            # Outlook tells the sender; so do we, when the sender has a mailbox here
+            to=mail['sender']
+            if kind and to and to!=email and security.trusted(to.rsplit('@',1)[-1],(*self.server.zimbra.own_domains,*self.server.zimbra.company_domains())):
+                box=self.server.reaction_news.get(to); items=[x for x in box.get('items',[]) if not (x['id']==mid and x['email']==email)]
+                items.append({'id':mid,'email':email,'name':name,'kind':kind,'subject':mail['subject'][:160],'at':int(time.time())})
+                self.server.reaction_news.put(to,{'items':items[-50:]})
         return {'reactions':r}
     def api_v1(self, method):
         """The automation API: Authorization: Bearer <API token>, only ever the token's own company domain.
@@ -4497,6 +4532,8 @@ def serve():
     server.updates=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('updates.sqlite')) if os.environ.get('SESSION_DB') else None),'updates')
     server.passkeys=passkeys.Passkeys(AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('passkeys.sqlite')) if os.environ.get('SESSION_DB') else None),'passkeys'))
     server.reactions_lock=threading.Lock()
+    server.reaction_news=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('reaction-news.sqlite')) if os.environ.get('SESSION_DB') else None),'news')
+    server.mcp_sends=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('mcp-sends.sqlite')) if os.environ.get('SESSION_DB') else None),'sends')
     server.reactions=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('reactions.sqlite')) if os.environ.get('SESSION_DB') else None),'reactions')
     server.ui_settings=AppearanceStore((str(Path(os.environ['SESSION_DB']).with_name('settings.sqlite')) if os.environ.get('SESSION_DB') else None),'ui_settings')
     server.mail_host=os.environ.get('MAIL_HOST') or parsed.hostname
@@ -4565,6 +4602,7 @@ def serve():
     # spam/phishing marks: the admins' list (kept 90 days), filled as people open mail and by a watcher on every mailbox
     server.security=security.SecurityLog(str(state_dir/'security.sqlite')) if state_dir else None
     if server.zimbra: server.zimbra.own_domains=tuple(server.reserved_domains)
+    if server.zimbra and getattr(server,'provisioner',None): server.zimbra.domain_list=lambda: all_domains(server.provisioner)
     scanner=None
     if server.security and server.provisioner and server.zimbra and os.environ.get('SECURITY_SCAN','1')!='0':
         scanner=security.SecurityScanner(server.security,lambda: all_domains(server.provisioner),

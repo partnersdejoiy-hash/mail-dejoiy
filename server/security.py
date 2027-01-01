@@ -83,10 +83,19 @@ def auth_results(results, authserv):
     return out
 
 
+def trusted(domain, domains=()):
+    """Dejoiy's own mail is never marked: dejoiy.com and its subdomains, and every domain the admin runs here.
+    A marked mail from your own company hurts its name with its own people; spoofs of these domains are stopped
+    by their DMARC record at the door instead."""
+    domain = (domain or '').lower().rstrip('.')
+    return bool(domain) and any(domain == d or domain.endswith('.' + d) for d in ('dejoiy.com', *(x.lower() for x in domains if x)))
+
+
 def risk(*, sender, name='', reply_to='', subject='', html_body='', text_body='', attachments=(), auth=None,
-         spam_flag='', spam_score=None, verified=False, own_domains=(), recipient=''):
+         spam_flag='', spam_score=None, verified=False, own_domains=(), recipient='', trusted_domains=()):
     """Scores one message. Returns {'level', 'score', 'reasons'} (level None when it looks fine)."""
     sender = (sender or '').lower(); domain = sender.rsplit('@', 1)[-1] if '@' in sender else ''
+    if trusted(domain, (*own_domains, *trusted_domains)): return {'level': None, 'score': 0, 'reasons': []}
     company = site(domain); auth = auth or {}
     reasons, phish, junk = [], 0, 0
     def hit(kind, points, why):

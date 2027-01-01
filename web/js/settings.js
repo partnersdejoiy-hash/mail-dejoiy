@@ -103,6 +103,7 @@ const Settings = {
       await Live.sync();
       const fresh = Store.state.emails.filter(m=>!known.has(m.id) && m.folder==="inbox" && !m.read);
       if(known.size && fresh.length) this.announce(fresh);
+      window.Reactions?.news();
       if(App.route==="mail" && App.ui._mail && !document.body.classList.contains("selecting")) App.ui._mail.renderList();
       App.refreshNav();
     }catch(_){ /* the next check retries */ }
