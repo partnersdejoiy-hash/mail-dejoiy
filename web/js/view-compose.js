@@ -296,6 +296,16 @@ Views.compose = function(el, arg){
   /* Never lose what's written: autosave a draft every 15 s while something changed, save it when you
      go elsewhere in the app (sidebar, search, anything), and warn before the tab closes. */
   let lastSaved=JSON.stringify(collect()), saving=null, done=false;
+  /* An app left open for hours still has the signature it loaded at sign-in: fetch the current one
+     now and put it in (or update it) when it differs, so a new signature goes out straight away. */
+  if(window.Live?.enabled && mode!=="draft" && !restored) Live.request("preferences").then(p=>{
+    const u=Store.state.user; u.name=p.name||u.name; u.signature=p.signature; u.signatureHtml=p.signatureHtml||"";
+    const sig=Profile.signatureHtml(), body=$("compose-body"); if(!sig || !body || !body.isConnected) return;
+    const html=`-- <br>${sig}`, have=body.querySelector(".dmail-signature"), untouched=strip(body.innerHTML)===strip(draft.body);
+    if(have){ if(strip(have.innerHTML)===strip(html)) return; have.innerHTML=html; }
+    else body.insertAdjacentHTML(mode==="new"?"beforeend":"afterbegin", mode==="new"?`<br><br><div class="dmail-signature">${html}</div>`:`<br><br><div class="dmail-signature">${html}</div><br>`);
+    if(untouched) draft.body=body.innerHTML;
+  }).catch(()=>{});
   const typedNow=()=>{ const d=collect(); return !!(d.to.trim()||d.subject.trim()||strip($("compose-body").innerHTML)!==strip(draft.body)||attachments.length); };
   const autosave=async (quiet=true)=>{
     if(done||pendingFiles||!typedNow()) return;
