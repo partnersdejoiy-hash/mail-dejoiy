@@ -6,6 +6,8 @@
    select, swipe to archive, pull to refresh. */
 const compact = ()=> !!window.matchMedia?.("(max-width:1023px), (max-width:1199px) and (pointer:coarse)").matches;
 
+/* every conversation has its own address, like Outlook's: https://mail.dejoiy.com/mail/<message id> */
+const mailLink = id => location.origin+"/mail/"+encodeURIComponent(id);
 Views.mail = function(el, folder){
   const ui = App.ui;
   // the Outlook look opens mail beside the list unless the person picked another reading pane (View tab)
@@ -259,7 +261,7 @@ Views.mail = function(el, folder){
     await Mail.setRead(thread?.ids||[id], true);
   }
   function popOut(id){
-    const w=window.open(location.pathname+"#/read:"+encodeURIComponent(ui.folder)+":"+encodeURIComponent(id),"dm-read-"+id,"popup,width=960,height=860");
+    const w=window.open(mailLink(id),"dm-read-"+id,"popup,width=960,height=860");
     if(!w) App.toast("Your browser blocked the new window. Allow pop-ups for Dejoiy Mail.");
   }
   async function openTab(id){
@@ -445,7 +447,14 @@ Views.mail = function(el, folder){
       {label:"↪ Forward", fn:()=>App.go("compose:forward:"+e.id)},{sep:true},{label:"🚫 Report spam", fn:spam},
       ...(window.Live?.enabled && e.from?.email && e.from.email.toLowerCase()!==me() ? [{label:"⛔ Block "+e.from.email, fn:()=>Views.blockSender(e.from.email).catch(error=>App.toast(error.message))}] : []),
       {label:"🖨️ Print", fn:()=>window.print()},
-      ...(compact()?[]:[{label:"↗ Open in new window", fn:()=>popOut(e.id)}])]));
+      ...(compact()?[]:[{label:"↗ Open in new window", fn:()=>popOut(e.id)}]),
+      {label:"🔗 Copy link to this mail", fn:()=>copyText(mailLink(e.id),"Link copied. It opens this mail for you (and anyone signed in to this mailbox).")}]));
+  }
+  // the pop-out window: open its one conversation (from any folder), and say so if it isn't in this mailbox any more
+  if(App.popoutId && !ui.activeTab){
+    const found=Mail.get(App.popoutId);
+    if(found){ if(found.folder && found.folder!==ui.folder){ ui.folder=found.folder; } ui.tabs=[]; ui.activeTab=App.popoutId; markThreadRead(App.popoutId).catch(()=>{}); document.title=(found.subject||"Mail")+" · Dejoiy Mail"; }
+    else readerEl.innerHTML=`<div class="reader-empty"><h2>This mail isn't here</h2><p>It may have been moved or deleted, or it's older than the mail loaded. Open it from your inbox.</p></div>`;
   }
   renderTabs(); renderReader();
   if(ui.activeTab && Mail.get(ui.activeTab))document.body.classList.add("reader-open");

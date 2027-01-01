@@ -2515,6 +2515,8 @@ class Handler(SimpleHTTPRequestHandler):
         if (path in ('/admin','/admin/') or ADMIN_PAGE.fullmatch(path)) and getattr(self.server,'admin_origin',None):
             # The console lives on the admin site; mailboxes never show it.
             return self.redirect(self.server.admin_origin+(path if ADMIN_PAGE.fullmatch(path) else '/admin'))
+        if re.fullmatch(r'/mail/\d{1,12}',path):   # a conversation's own link: opens just that mail in its own window
+            return self.redirect('/?read='+path.rsplit('/',1)[1])
         if path=='/home':
             self.path='/home.html'
         if path in ('/terms','/privacy'):

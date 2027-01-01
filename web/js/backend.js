@@ -147,7 +147,7 @@ const Live={enabled:!!window.DEJOIY_LIVE,csrf:'',more:false,avatars:{},
   },
   async login(){
     // First visit on this device: show the landing page; "Sign in" there comes back with ?signin.
-    if(location.pathname==='/'&&!/[?&](signin|next)\b/.test(location.search)){
+    if(location.pathname==='/'&&!/[?&](signin|next|read)\b/.test(location.search)){
       let known=false; try{known=localStorage.getItem('dm-signed-in')==='1';}catch(_){}
       if(!known){location.replace('/home');return new Promise(()=>{});}
     }

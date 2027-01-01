@@ -451,6 +451,9 @@ const App = {
         {label:Live.enabled?(others.length?"↩ Sign out of this account":"↩ Sign out"):"↩ Sign out (demo)", fn:async ()=>{if(Live.enabled)await Live.logout();else this.toast("Demo build — there is no server session to sign out of.");}}
       ]);
     });
+    // a conversation's own link (/mail/<id> → /?read=<id>): this window shows only that conversation
+    { const read=new URLSearchParams(location.search).get("read");
+      if(/^[A-Za-z0-9_-]{1,40}$/.test(read||"")){ this.popoutId=read; document.body.classList.add("popout-read"); if(!/^#\/mail:/.test(location.hash)) history.replaceState(null,"","#/mail:inbox"); } }
     window.addEventListener("hashchange", ()=> this.parse());
     this.bindKeys();
 
