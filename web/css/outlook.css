@@ -188,3 +188,102 @@ html[data-look="outlook"] *{scrollbar-color:color-mix(in srgb,var(--ol-ink-3) 55
 /* Outlook mobile keeps rows plain; Label colour cards (View tab on a computer) brings the label tints back */
 html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-tone=""]){background:var(--ol-pane)!important;box-shadow:none!important}
 html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-tone=""]):is(.selected,:active){background:var(--ol-sel)!important}
+
+/* ============ Calendar, Outlook style ============ */
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){
+  /* Calendar and Contacts have their own left pane, like Outlook: the mail folders step aside */
+  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"]) #sidebar{display:none!important}
+  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"]) #view{margin-left:0}
+}
+html[data-look="outlook"] .cal{max-width:none;padding:12px 16px 16px;height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+html[data-look="outlook"] .cal-head{margin-bottom:10px}
+html[data-look="outlook"] .cal-title h1{font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important}
+html[data-look="outlook"] .cal-seg{background:var(--ol-canvas);border:1px solid var(--ol-line);border-radius:6px;padding:2px}
+html[data-look="outlook"] .cal-seg button{border-radius:4px;font-weight:500;padding:5px 12px;font-size:13.5px}
+html[data-look="outlook"] .cal-seg button[aria-checked="true"]{background:var(--ol-pane);color:var(--ol-ink);font-weight:600;box-shadow:var(--ol-shadow)}
+html[data-look="outlook"] :is(.cal-add,.cal-link-btn,.cal-today,.cal-tools .icon-btn){min-height:32px!important;height:32px;border-radius:6px!important;box-shadow:none!important;font-weight:600;font-size:13.5px;
+  border:1px solid var(--ol-line)!important;background:var(--ol-pane)!important;color:var(--ol-ink)!important;transform:none!important}
+html[data-look="outlook"] .cal-add{background:var(--ol-accent)!important;color:var(--ol-accent-ink)!important;border-color:transparent!important;padding:0 14px}
+html[data-look="outlook"] .cal-body{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;flex:1;min-height:0}
+html[data-look="outlook"] .cal-main{min-width:0;min-height:0;display:flex;flex-direction:column}
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){ html[data-look="outlook"] .cal-body ~ * , html[data-look="outlook"] .cal-head .cal-add{display:none} }
+
+/* the small month */
+html[data-look="outlook"] .cal-left{display:flex;flex-direction:column;gap:14px}
+html[data-look="outlook"] .cal-new{height:36px;border:0;border-radius:6px;background:var(--ol-accent);color:var(--ol-accent-ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+html[data-look="outlook"] .cal-new:hover{background:color-mix(in srgb,var(--ol-accent) 86%,#000)}
+html[data-look="outlook"] .mm-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px;font-size:13.5px}
+html[data-look="outlook"] .mm-nav{width:26px;height:26px;border:0;border-radius:4px;background:none;color:var(--ol-ink-2);cursor:pointer;font-size:16px}
+html[data-look="outlook"] .mm-nav:hover{background:var(--ol-hover)}
+html[data-look="outlook"] .mm-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;text-align:center}
+html[data-look="outlook"] .mm-dow{font-size:11px;color:var(--ol-ink-3);padding:2px 0}
+html[data-look="outlook"] .mm-d{height:28px;border:0;background:none;color:var(--ol-ink);font:inherit;font-size:12.5px;border-radius:50%;cursor:pointer;font-variant-numeric:tabular-nums}
+html[data-look="outlook"] .mm-d.out{color:var(--ol-ink-3)}
+html[data-look="outlook"] .mm-d.wk{background:var(--ol-hover);border-radius:0}
+html[data-look="outlook"] .mm-d:hover{background:var(--ol-hover);border-radius:50%}
+html[data-look="outlook"] .mm-d.sel{outline:1.5px solid var(--ol-accent);outline-offset:-2px;border-radius:50%}
+html[data-look="outlook"] .mm-d.today{background:var(--ol-accent);color:var(--ol-accent-ink);font-weight:700;border-radius:50%}
+
+/* month: thin lines, no stickers */
+html[data-look="outlook"] .cal-month:not(.cal){grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+html[data-look="outlook"] .cal-grid{border:1px solid var(--ol-line)!important;border-radius:var(--ol-radius)!important;box-shadow:none!important;background:var(--ol-pane)}
+html[data-look="outlook"] .cal-dow{font-size:12px!important;font-weight:600!important;color:var(--ol-ink-2)!important;letter-spacing:0!important;text-transform:none!important}
+html[data-look="outlook"] .cal-cell{min-height:96px;border-color:var(--ol-line)!important}
+html[data-look="outlook"] .cal-cell:hover{background:var(--ol-hover)}
+html[data-look="outlook"] .cal-cell.sel{background:var(--ol-sel)}
+html[data-look="outlook"] .cal-cell.today .cal-n{background:var(--ol-accent)!important;color:var(--ol-accent-ink)!important;border:0!important}
+html[data-look="outlook"] .cal-chip{border-left-width:3px!important;border-radius:4px!important;font-size:12px!important}
+html[data-look="outlook"] .cal-chip b{font-weight:600!important}
+html[data-look="outlook"] .cal-side{border:1px solid var(--ol-line)!important;border-radius:var(--ol-radius)!important;box-shadow:none!important;background:var(--ol-pane)}
+html[data-look="outlook"] .cal-side h2{font-size:15px!important;font-weight:600!important}
+html[data-look="outlook"] .cal-card{border:1px solid var(--ol-line)!important;border-left:3px solid var(--c)!important;border-radius:6px!important;box-shadow:none!important;background:var(--ol-pane)!important}
+html[data-look="outlook"] .cal-card b{font-weight:600!important}
+
+/* Day / Week time grid */
+html[data-look="outlook"] .cal-tg{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--ol-line);border-radius:var(--ol-radius);background:var(--ol-pane);overflow:hidden;--hour:48px}
+html[data-look="outlook"] .tg-head,html[data-look="outlook"] .tg-allday{display:grid;grid-template-columns:60px repeat(var(--days),minmax(0,1fr));border-bottom:1px solid var(--ol-line)}
+html[data-look="outlook"] .tg-day{border:0;background:none;padding:8px 10px 6px;text-align:left;color:var(--ol-ink-2);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:1px}
+html[data-look="outlook"] .tg-day small{font-size:12px}
+html[data-look="outlook"] .tg-day b{font-size:22px;font-weight:400;color:var(--ol-ink);font-variant-numeric:tabular-nums}
+html[data-look="outlook"] .tg-day:hover b{text-decoration:underline}
+html[data-look="outlook"] .tg-day.today small,html[data-look="outlook"] .tg-day.today b{color:var(--ol-accent);font-weight:700}
+html[data-look="outlook"] .tg-allday{min-height:30px}
+html[data-look="outlook"] .tg-allday > span{font-size:11px;color:var(--ol-ink-3);padding:8px 6px;text-align:right}
+html[data-look="outlook"] .tg-ad{border-left:1px solid var(--ol-line);padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0}
+html[data-look="outlook"] .cal-tg-scroll{flex:1;min-height:0;overflow-y:auto;position:relative}
+html[data-look="outlook"] .tg-body{position:relative;display:grid;grid-template-columns:60px repeat(var(--days),minmax(0,1fr));height:calc(24 * var(--hour))}
+html[data-look="outlook"] .tg-hours{position:relative}
+html[data-look="outlook"] .tg-hours span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;color:var(--ol-ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-look="outlook"] .tg-col{position:relative;border-left:1px solid var(--ol-line);display:grid;grid-template-rows:repeat(48,1fr)}
+html[data-look="outlook"] .tg-col.today{background:color-mix(in srgb,var(--ol-accent) 3%,var(--ol-pane))}
+html[data-look="outlook"] .tg-half{display:block;border-top:1px solid var(--ol-line);cursor:pointer}
+html[data-look="outlook"] .tg-half:nth-child(2n){border-top:1px dashed color-mix(in srgb,var(--ol-line) 60%,transparent)}
+html[data-look="outlook"] .tg-half:hover{background:var(--ol-hover)}
+html[data-look="outlook"] .tg-ev{position:absolute;z-index:1;display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;overflow:hidden;padding:3px 6px;
+  border:0;border-left:3px solid var(--c);border-radius:4px;background:color-mix(in srgb,var(--c) 24%,var(--ol-pane));color:var(--ol-ink);font:inherit;font-size:12px;cursor:pointer;min-width:0}
+html[data-look="outlook"] .tg-ev:hover{background:color-mix(in srgb,var(--c) 36%,var(--ol-pane))}
+html[data-look="outlook"] .tg-ev b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-look="outlook"] .tg-ev small{font-size:11px;color:var(--ol-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-look="outlook"] .tg-ev.done{opacity:.6}
+html[data-look="outlook"] .tg-now{position:absolute;left:0;right:0;height:2px;background:#d13438;z-index:2;pointer-events:none}
+html[data-look="outlook"] .tg-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#d13438}
+@media (prefers-reduced-motion:no-preference){ html[data-look="outlook"] .tg-ev{transition:background-color .12s} }
+
+/* ============ Contacts, Outlook People style ============ */
+.ct-who{display:inline-flex;align-items:center;gap:10px}
+.ct-av{display:none}
+html[data-look="outlook"] .ct-av{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:12.5px;font-weight:600;color:#fff;background:hsl(var(--h) 55% 42%)}
+html[data-look="outlook"] body[data-route="contacts"] #view{padding:12px 16px}
+html[data-look="outlook"] .view-head h1{font-size:20px!important;font-weight:600!important;letter-spacing:-.01em}
+html[data-look="outlook"] .view-head .btn{border-radius:6px;font-weight:600;box-shadow:none}
+html[data-look="outlook"] .chip-filter{border:1px solid var(--ol-line);border-radius:6px;padding:6px 12px;font-weight:500;background:var(--ol-pane)}
+html[data-look="outlook"] .chip-filter[aria-checked="true"]{background:var(--ol-sel);color:var(--ol-ink);border-color:var(--ol-accent);font-weight:600}
+html[data-look="outlook"] .ct-tbl th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--ol-ink-2)}
+html[data-look="outlook"] .ct-tbl td{padding:7px 12px;border-color:var(--ol-line)}
+html[data-look="outlook"] .ct-tbl td b{font-weight:600}
+html[data-look="outlook"] .ct-tbl tr:hover td{background:var(--ol-hover)}
+html[data-look="outlook"] .ct-div th{background:var(--ol-canvas);font-size:12.5px;font-weight:600;padding:10px 12px 6px;box-shadow:none!important}
+html[data-look="outlook"] .ct-tbl td .btn.ghost{opacity:.35;transition:opacity .12s}
+html[data-look="outlook"] .ct-tbl tr:hover td .btn.ghost,html[data-look="outlook"] .ct-tbl td .btn.ghost:focus-visible{opacity:1}
+@media (hover:none){ html[data-look="outlook"] .ct-tbl td .btn.ghost{opacity:.8} }
+html[data-look="outlook"] .tg-ev b{font-size:12.5px!important}html[data-look="outlook"] .tg-ev small{font-size:11px!important}

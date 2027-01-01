@@ -34,7 +34,7 @@ Views.contacts = function(el){
       (c.name+" "+c.email+" "+(c.org||"")).toLowerCase().includes(q.toLowerCase()) && (group==="all" || division(c)===group))
       .sort((a,b)=>a.name.localeCompare(b.name));
     const row = c=>`<tr>
-          <td><b>${esc(c.name)}</b></td><td>${esc(c.email)}</td><td>${esc(c.phone||"—")}</td><td>${esc(c.org||"—")}</td>
+          <td><span class="ct-who"><i class="ct-av" style="--h:${[...c.email].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%360,7)}" aria-hidden="true">${esc((c.name.trim()[0]||"?").toUpperCase())}</i><b>${esc(c.name)}</b></span></td><td>${esc(c.email)}</td><td>${esc(c.phone||"—")}</td><td>${esc(c.org||"—")}</td>
           <td style="white-space:nowrap;text-align:right">
             <button class="btn sm ghost" data-mail="${c.id}" title="Email">✉️</button>
             <button class="btn sm ghost" data-edit="${c.id}" title="Edit">✎</button>

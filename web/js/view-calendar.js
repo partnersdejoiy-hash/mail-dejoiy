@@ -10,6 +10,7 @@ const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const REPEAT = [["","Doesn't repeat"],["daily","Every day"],["weekly","Every week"],["monthly","Every month"],["yearly","Every year"]];
 const REMIND = [[-1,"No reminder"],[0,"At start"],[10,"10 min before"],[30,"30 min before"],[60,"1 hour before"],[1440,"1 day before"]];
 const DAY = 86400000;
+const HOUR_PX = 48;   // one hour's height in the Day and Week views
 const tz = ()=> { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"; }catch(e){ return "Asia/Kolkata"; } };
 const pad = n => String(n).padStart(2,"0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -69,9 +70,14 @@ const withDone = list => Live.enabled ? list : list.map(e=>{ const o=(Store.stat
 
 Views.calendar = function(el){
   const wide = ()=> matchMedia("(min-width:900px)").matches;
-  let mode = wide() ? "month" : "agenda", cursor = new Date(), selected = startOfDay(Date.now()), events = [], loading = true;
+  // the Outlook look adds Outlook's Day and Week views (hours down the side) and opens on the week
+  const outlook = ()=> document.documentElement.dataset.look==="outlook";
+  let mode = wide() ? (outlook() ? "week" : "month") : "agenda", cursor = new Date(), selected = startOfDay(Date.now()), events = [], loading = true;
+  const weekStart = day => startOfDay(day-(new Date(day).getDay())*DAY);
 
   function range(){
+    if(mode==="week"){ const from=weekStart(selected); return [from, from+7*DAY]; }
+    if(mode==="day") return [selected, selected+DAY];
     if(mode==="month"){ const first=new Date(cursor.getFullYear(), cursor.getMonth(), 1), from=startOfDay(first.getTime()-first.getDay()*DAY); return [from, from+42*DAY]; }
     const from=startOfDay(selected-((new Date(selected).getDay())*DAY)); return [from, from+35*DAY];
   }
@@ -92,20 +98,72 @@ Views.calendar = function(el){
         ${e.location?`<small>📍 ${esc(e.location)}</small>`:""}${e.repeats?`<small>🔁 Repeats</small>`:""}${e.booked?`<small>🔗 Booked through your link</small>`:""}${e.done?`<small class="cal-done-tag">✓ Completed${e.outcome?.remarks?` · ${esc(e.outcome.remarks)}`:""}</small>`:""}</span></button>`; }
 
   function draw(){
-    const title = mode==="month" ? cursor.toLocaleDateString([], {month:"long", year:"numeric"}) : new Date(selected).toLocaleDateString([], {month:"long", year:"numeric"});
+    const title = mode==="month" ? cursor.toLocaleDateString([], {month:"long", year:"numeric"})
+      : mode==="day" ? new Date(selected).toLocaleDateString([], {weekday:"long", day:"numeric", month:"long", year:"numeric"})
+      : mode==="week" ? weekTitle()
+      : new Date(selected).toLocaleDateString([], {month:"long", year:"numeric"});
+    const modes = !outlook() ? [["agenda","Agenda"],["month","Month"]]
+      : wide() ? [["day","Day"],["week","Week"],["month","Month"],["agenda","Agenda"]]
+      : [["agenda","Agenda"],["day","Day"],["month","Month"]];   // seven columns don't fit a phone
+    if(!modes.some(m=>m[0]===mode)) mode = modes[0][0];
     el.innerHTML = `<div class="cal cal-${mode}">
       <header class="cal-head">
         <div class="cal-title"><h1>${esc(title)}</h1>${loading?`<span class="cal-spin" aria-label="Loading"></span>`:""}</div>
         <div class="cal-tools">
-          <div class="cal-seg" role="radiogroup" aria-label="View">${[["agenda","Agenda"],["month","Month"]].map(([m,l])=>`<button type="button" role="radio" data-mode="${m}" aria-checked="${mode===m}">${l}</button>`).join("")}</div>
+          <div class="cal-seg" role="radiogroup" aria-label="View">${modes.map(([m,l])=>`<button type="button" role="radio" data-mode="${m}" aria-checked="${mode===m}">${l}</button>`).join("")}</div>
           <button type="button" class="icon-btn" id="cal-prev" aria-label="Previous">‹</button><button type="button" class="cal-today" id="cal-today">Today</button><button type="button" class="icon-btn" id="cal-next" aria-label="Next">›</button>
           <button type="button" class="cal-link-btn" id="cal-booking">🔗 <span>Booking link</span></button>
           <button type="button" class="cal-add" id="cal-add">＋ <span>Event</span></button>
         </div>
       </header>
-      ${mode==="month" ? month() : agenda()}
+      ${outlook() && wide() ? `<div class="cal-body">${miniMonth()}<div class="cal-main">${view()}</div></div>` : view()}
     </div>`;
     wire();
+    const grid=el.querySelector(".cal-tg-scroll"); if(grid && !grid.dataset.scrolled){ grid.scrollTop=7.5*HOUR_PX; grid.dataset.scrolled="1"; }
+  }
+  const view = ()=> mode==="month" ? month() : mode==="week" ? timeGrid(weekStart(selected), 7) : mode==="day" ? timeGrid(selected, 1) : agenda();
+
+  function weekTitle(){
+    const a=new Date(weekStart(selected)), b=new Date(weekStart(selected)+6*DAY);
+    return a.getMonth()===b.getMonth() ? a.toLocaleDateString([], {month:"long", year:"numeric"})
+      : `${a.toLocaleDateString([], a.getFullYear()===b.getFullYear()?{month:"short"}:{month:"short", year:"numeric"})} – ${b.toLocaleDateString([], {month:"short", year:"numeric"})}`;
+  }
+
+  /* ---------- Outlook's small month on the left: pick any day ---------- */
+  function miniMonth(){
+    const first=new Date(new Date(selected).getFullYear(), new Date(selected).getMonth(), 1), from=startOfDay(first.getTime()-first.getDay()*DAY), today=startOfDay(Date.now());
+    const ws=weekStart(selected);
+    let cells=""; for(let i=0;i<42;i++){ const day=from+i*DAY, d=new Date(day);
+      cells+=`<button type="button" class="mm-d${d.getMonth()!==first.getMonth()?" out":""}${day===today?" today":""}${day===selected?" sel":""}${mode==="week"&&day>=ws&&day<ws+7*DAY?" wk":""}" data-pick="${day}" aria-label="${d.toDateString()}">${d.getDate()}</button>`; }
+    return `<aside class="cal-left" aria-label="Pick a day">
+      <button type="button" class="cal-new" id="cal-new">＋ New event</button>
+      <div class="mm"><div class="mm-head"><b>${esc(first.toLocaleDateString([], {month:"long", year:"numeric"}))}</b>
+        <span><button type="button" class="mm-nav" data-mm="-1" aria-label="Previous month">‹</button><button type="button" class="mm-nav" data-mm="1" aria-label="Next month">›</button></span></div>
+        <div class="mm-grid">${DOW.map(d=>`<span class="mm-dow">${d[0]}</span>`).join("")}${cells}</div></div>
+    </aside>`;
+  }
+
+  /* ---------- Day and Week: hours down the side, events where they sit in the day ---------- */
+  function timeGrid(from, days){
+    const today=startOfDay(Date.now()), cols=Array.from({length:days},(_,i)=>from+i*DAY);
+    const allDay=day=>on(day).filter(e=>e.allDay||e.end-e.start>=DAY);
+    const timed=day=>on(day).filter(e=>!(e.allDay||e.end-e.start>=DAY));
+    const place=day=>{ // events that overlap share the column side by side
+      const list=timed(day).map(e=>({e, a:Math.max(0,(e.start-day)/60000), b:Math.min(1440,(e.end-day)/60000)})).sort((x,y)=>x.a-y.a||y.b-x.b);
+      const lanes=[]; list.forEach(it=>{ let l=lanes.findIndex(end=>end<=it.a); if(l<0){ l=lanes.length; lanes.push(0); } lanes[l]=it.b; it.lane=l; });
+      list.forEach(it=>{ it.n=Math.max(1,...list.filter(o=>o.a<it.b&&o.b>it.a).map(o=>o.lane+1)); });
+      return list.map(({e,a,b,lane,n})=>`<button type="button" class="tg-ev${e.done?" done":""}" data-ev="${esc(e.id)}|${e.start}" style="--c:${colour(e)};top:${a/60*HOUR_PX}px;height:${Math.max(22,(b-a)/60*HOUR_PX-2)}px;left:calc(${lane/n*100}% + 2px);width:calc(${100/n}% - 4px)">
+        <b>${esc(e.title)}</b><small>${esc(timeLabel(e.start))} – ${esc(timeLabel(e.end))}${e.location?` · ${esc(e.location)}`:""}</small></button>`).join("");
+    };
+    const now=new Date(), nowTop=(now.getHours()*60+now.getMinutes())/60*HOUR_PX;
+    return `<div class="cal-tg" style="--days:${days}">
+      <div class="tg-head"><span></span>${cols.map(day=>{ const d=new Date(day); return `<button type="button" class="tg-day${day===today?" today":""}" data-goday="${day}"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b></button>`; }).join("")}</div>
+      <div class="tg-allday"><span>All day</span>${cols.map(day=>`<div class="tg-ad" data-slot="${day}" data-allday="1">${allDay(day).map(chip).join("")}</div>`).join("")}</div>
+      <div class="cal-tg-scroll"><div class="tg-body">
+        <div class="tg-hours">${Array.from({length:24},(_,h)=>`<span style="top:${h*HOUR_PX}px">${h?minutesLabel(h*60):""}</span>`).join("")}</div>
+        ${cols.map(day=>`<div class="tg-col${day===today?" today":""}" data-slot="${day}">${Array.from({length:48},(_,i)=>`<i class="tg-half" data-at="${day+i*1800000}"></i>`).join("")}${place(day)}${day===today?`<span class="tg-now" style="top:${nowTop}px"></span>`:""}</div>`).join("")}
+      </div></div>
+    </div>`;
   }
 
   function month(){
@@ -142,7 +200,14 @@ Views.calendar = function(el){
     el.querySelectorAll("[data-day]").forEach(c=>{ const pick=()=>{ selected=+c.dataset.day; draw(); };
       c.addEventListener("click",ev=>{ if(!ev.target.closest("[data-ev]")) pick(); }); c.addEventListener("keydown",ev=>{ if(ev.key==="Enter") pick(); });
       c.addEventListener("dblclick",()=>editor(null,+c.dataset.day)); });
-    el.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{ selected=+b.dataset.pick; draw(); }));
+    el.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{ const [a0]=range(); selected=+b.dataset.pick; const [a1,b1]=range();
+      // a day outside what's loaded (another week or month): fetch it
+      if(mode==="month") cursor=new Date(selected); if(a1!==a0 || (mode==="month" && (selected<a1||selected>=b1))) load(); else draw(); }));
+    el.querySelectorAll("[data-mm]").forEach(b=>b.addEventListener("click",()=>{ const d=new Date(selected); d.setDate(1); d.setMonth(d.getMonth()+Number(b.dataset.mm)); selected=startOfDay(d.getTime()); cursor=new Date(selected); load(); }));
+    el.querySelectorAll("[data-goday]").forEach(b=>b.addEventListener("click",()=>{ selected=+b.dataset.goday; mode="day"; load(); }));
+    el.querySelector("#cal-new")?.addEventListener("click",()=>editor(null, selected));
+    // Outlook: click an empty half hour to make an event there
+    el.querySelectorAll(".tg-half").forEach(h=>h.addEventListener("click",()=>{ const at=+h.dataset.at; editor(null, startOfDay(at), at); }));
     el.querySelectorAll("[data-addday]").forEach(b=>b.addEventListener("click",()=>editor(null,+b.dataset.addday)));
     el.querySelectorAll("[data-ev]").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); const [id,start]=b.dataset.ev.split("|");
       editor(events.find(e=>e.id===id && e.start===+start)); }));
@@ -150,16 +215,17 @@ Views.calendar = function(el){
   }
   function step(n){
     if(mode==="month"){ cursor=new Date(cursor.getFullYear(), cursor.getMonth()+n, 1); }
-    else { selected=startOfDay(selected+n*7*DAY); }
+    else if(mode==="day"){ selected=startOfDay(selected+n*DAY+2*3600000); }
+    else { selected=startOfDay(selected+n*7*DAY+2*3600000); }   // +2h: a daylight-saving day is 23 or 25 hours
     load();
   }
 
   /* ---------- the event sheet ---------- */
-  async function editor(e, day){
+  async function editor(e, day, startAt){
     let detail={};
     if(e){ try{ detail=await api.detail(e); }catch(error){ App.toast(error.message); } }
     // A repeating event is edited as a series, from its first date.
-    const series=e?.repeats && detail.start && !e.allDay, start=series?detail.start:e?e.start:day+10*3600000, end=series&&detail.end?detail.end:e?e.end:start+3600000, all=e?e.allDay:false;
+    const series=e?.repeats && detail.start && !e.allDay, start=series?detail.start:e?e.start:(startAt ?? day+10*3600000), end=series&&detail.end?detail.end:e?e.end:start+3600000, all=e?e.allDay:false;
     const rawGuests=detail.guests??e?.guests??[], guests=(Array.isArray(rawGuests)?rawGuests:String(rawGuests).split(/[,\s]+/)).filter(Boolean);
     const replies=detail.replies||{};
     App.dialog({title:e?"Event":"New event", body:`<form class="cal-form" id="cal-form" novalidate>
