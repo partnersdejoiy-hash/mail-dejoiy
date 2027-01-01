@@ -373,3 +373,4 @@ html .reader.own-design .ai-note{background:rgba(255,255,255,.55);color:#121212}
 @media (max-width:420px){.home-apps{gap:8px}.home-app{min-height:92px;padding:12px;border-radius:16px}.ha-ico{width:34px;height:34px;margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){.home-app{transition:none}.home-app:hover{transform:none}}
 .home-day .home-empty{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink-2)}
+html[data-scenic="true"] .home :is(.home-head h1,.home-head p,.home-row h2){color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.5)}
