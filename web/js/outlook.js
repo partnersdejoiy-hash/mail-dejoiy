@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 const root=document.documentElement;
-const KEY="dm-look", CARDS="dm-label-cards";
+const KEY="dm-look", CARDS="dm-label-cards2";   // new key: colour cards came back on for everyone when they became the default
 const look=()=>root.dataset.look||"outlook";
 const read=(k,d)=>{ try{ return localStorage.getItem(k)??d; }catch(_){ return d; } };
 const write=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(_){ /* private window: lasts until the tab closes */ } };
