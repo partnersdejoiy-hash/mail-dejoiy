@@ -52,7 +52,7 @@ const HOME=[
   {id:"print", label:"Print", icon:"print", need:"open", run:()=>press("r-print")},
 ];
 function viewTab(){
-  const pane=root.dataset.mailLayout||"list", cards=read(CARDS,"off")==="on";
+  const pane=root.dataset.mailLayout||"list", cards=read(CARDS,"on")==="on";
   return [
     {id:"pane-right", label:"Reading pane right", icon:"layoutright", on:pane==="right", run:()=>setPane("right")},
     {id:"pane-bottom", label:"Reading pane below", icon:"layoutbottom", on:pane==="bottom", run:()=>setPane("bottom")},
@@ -85,7 +85,7 @@ function render(){
   }
   bar.hidden=false;
   const items=tab==="view"?viewTab():HOME;
-  bar.innerHTML=`<div class="ol-tabs" role="tablist">${[["home","Home"],["view","View"]].map(([k,n])=>`<button type="button" role="tab" data-oltab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")}
+  bar.innerHTML=`<div class="ol-tabs" role="tablist">${[["home","Mail"],["view","View"]].map(([k,n])=>`<button type="button" role="tab" data-oltab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")}
     <button type="button" class="ol-help" onclick="document.getElementById('shortcuts-btn')?.click()">Help</button></div>
     <div class="ol-cmds">${items.map(btn).join("")}</div>`;
   sync();
@@ -99,7 +99,7 @@ function sync(){
 }
 
 /* the look starts before the first paint (index.html); here: keep things in step */
-root.dataset.labelCards=read(CARDS,"off");
+root.dataset.labelCards=read(CARDS,"on");   // Dejoiy is all about colour: label cards on unless switched off
 window.addEventListener("hashchange",()=>setTimeout(render));
 document.addEventListener("change",e=>{ if(e.target.matches?.(".m-check,#sel-all")) setTimeout(sync); });
 new MutationObserver(()=>{ clearTimeout(render.t); render.t=setTimeout(()=>{ if(!document.getElementById("ol-ribbon")||document.getElementById("ol-ribbon").hidden) render(); else sync(); },30); })

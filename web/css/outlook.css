@@ -192,8 +192,8 @@ html[data-look="outlook"][data-label-cards="off"] .msg-row[data-tone]:not([data-
 /* ============ Calendar, Outlook style ============ */
 @media (min-width:1024px) and (pointer:fine), (min-width:1200px){
   /* Calendar and Contacts have their own left pane, like Outlook: the mail folders step aside */
-  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"]) #sidebar{display:none!important}
-  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"]) #view{margin-left:0}
+  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"],[data-route="today"]) #sidebar{display:none!important}
+  html[data-look="outlook"] body:is([data-route="calendar"],[data-route="contacts"],[data-route="today"]) #view{margin-left:0}
 }
 html[data-look="outlook"] .cal{max-width:none;padding:12px 16px 16px;height:100%;display:flex;flex-direction:column;box-sizing:border-box}
 html[data-look="outlook"] .cal-head{margin-bottom:10px}
@@ -287,3 +287,36 @@ html[data-look="outlook"] .ct-tbl td .btn.ghost{opacity:.35;transition:opacity .
 html[data-look="outlook"] .ct-tbl tr:hover td .btn.ghost,html[data-look="outlook"] .ct-tbl td .btn.ghost:focus-visible{opacity:1}
 @media (hover:none){ html[data-look="outlook"] .ct-tbl td .btn.ghost{opacity:.8} }
 html[data-look="outlook"] .tg-ev b{font-size:12.5px!important}html[data-look="outlook"] .tg-ev small{font-size:11px!important}
+
+/* ============ logo: the Dejoiy Mail lockup on the dark bar ============ */
+.ol-logo{display:none}
+html[data-look="outlook"] #topbar .ol-logo{display:block;height:26px;width:auto}
+html[data-look="outlook"] #topbar .brand :is(.brand-mark,.brand-name){display:none!important}
+
+/* ============ themes in the Outlook look ============
+   Like Outlook's themes: the colour runs through the bar and the accent; a picture, live scene or own background
+   fills the canvas behind the panes, and the panes stay readable cards. */
+html[data-look="outlook"]:not([data-theme="pearl"]){--ol-accent:var(--accent)}
+html[data-look="outlook"][data-dj]{--ol-accent:var(--accent)}
+html[data-look="outlook"]:not([data-theme="pearl"]):not([data-scenic="true"]){--ol-bar:linear-gradient(90deg,var(--hdr1),var(--hdr2))}
+html[data-look="outlook"][data-theme="pearl"][data-dj]{--ol-bar:color-mix(in srgb,var(--pop) 18%,#1d1320)}
+html[data-look="outlook"][data-theme="pearl"][data-dj]:is([data-brightness="dark"],[data-brightness="medium"]){--ol-bar:color-mix(in srgb,var(--pop) 12%,#141016)}
+html[data-look="outlook"][data-dj] .search-submit{background:var(--pop)!important;color:#121212}
+html[data-look="outlook"] #topbar{background:var(--ol-bar)!important}
+
+html[data-look="outlook"][data-scenic="true"] #bg{display:block!important}
+html[data-look="outlook"][data-scenic="true"] body{background:transparent!important}
+html[data-look="outlook"][data-scenic="true"] :is(#shell,#app-rail,#ol-ribbon,#view){background:transparent!important}
+html[data-look="outlook"][data-scenic="true"] #topbar{background:rgba(20,14,22,.55)!important;backdrop-filter:blur(14px) saturate(1.3)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3)!important}
+@media (min-width:1024px) and (pointer:fine), (min-width:1200px){
+  /* the rail, folders and ribbon sit on frosted glass so they read on any picture */
+  html[data-look="outlook"][data-scenic="true"] :is(#app-rail,#sidebar,#ol-ribbon .ol-cmds){background:color-mix(in srgb,var(--ol-pane) 80%,transparent)!important;
+    backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-radius:var(--ol-radius)!important}
+  html[data-look="outlook"][data-scenic="true"] #app-rail{margin:0 6px 8px 8px;padding:6px 0!important}
+  html[data-look="outlook"][data-scenic="true"] #sidebar{margin:0 8px 8px 0;padding-top:6px!important}
+  html[data-look="outlook"][data-scenic="true"] #ol-ribbon .ol-tabs{align-self:flex-start;margin-left:52px;padding:2px 4px!important;border-radius:var(--ol-radius);
+    background:color-mix(in srgb,var(--ol-pane) 80%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+}
+@media (prefers-reduced-transparency:reduce){
+  html[data-look="outlook"][data-scenic="true"] :is(#app-rail,#sidebar,#ol-ribbon .ol-cmds,#topbar){background:var(--ol-pane)!important;backdrop-filter:none!important}
+}

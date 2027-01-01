@@ -37,8 +37,8 @@
 <link rel="stylesheet" href="css/idcard.css?v=20261117c" />
 <link rel="stylesheet" href="css/shine-dock.css?v=20261111b" />
 <link rel="stylesheet" href="css/app-phone.css?v=20261114y" />
-<link rel="stylesheet" href="css/outlook.css?v=20270101c" />
-<script>/* the layout is chosen before the first paint, so the page never flashes the other look */try{var L=localStorage.getItem("dm-look");document.documentElement.dataset.look=L==="classic"?"classic":"outlook";document.documentElement.dataset.labelCards=localStorage.getItem("dm-label-cards")||"off";}catch(e){document.documentElement.dataset.look="outlook";}</script>
+<link rel="stylesheet" href="css/outlook.css?v=20270101d" />
+<script>/* the layout is chosen before the first paint, so the page never flashes the other look */try{var L=localStorage.getItem("dm-look");document.documentElement.dataset.look=L==="classic"?"classic":"outlook";document.documentElement.dataset.labelCards=localStorage.getItem("dm-label-cards")||"on";}catch(e){document.documentElement.dataset.look="outlook";}</script>
 </head>
 <body>
 <div id="dm-splash" role="status" aria-live="polite">
@@ -70,6 +70,7 @@ window.DmSplash=(function(){
   <header id="topbar">
     <button id="menu-btn" class="icon-btn only-mobile" aria-label="Open navigation">☰</button>
     <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Dmail home">
+      <img class="ol-logo" src="assets/brand/dejoiy-mail-on-dark.svg?v=20261110a" alt="Dejoiy Mail" height="26">
       <span class="brand-mark"><img src="assets/brand/dmail-logo.svg?v=20261110a" alt="" width="40" height="40"></span>
       <span class="brand-name"><img class="brand-lockup on-light" src="assets/brand/d-mail.svg?v=20261110a" alt=":D Mail" height="34"><img class="brand-lockup on-dark" src="assets/brand/d-mail-on-dark.svg?v=20261110a" alt="" height="34"></span>
     </div>
@@ -120,7 +121,7 @@ window.DmSplash=(function(){
 <script src="js/presence.js?v=20261111p"></script>
 <script src="js/settings.js?v=20261114w"></script>
 <script src="js/live-themes.js?v=20261110o"></script>
-<script src="js/outlook.js?v=20270101a"></script>
+<script src="js/outlook.js?v=20270101b"></script>
 <script src="js/themes.js?v=20270101a"></script>
 <script src="js/filters.js?v=20261009m"></script>
 <script src="js/mail.js?v=20270101a"></script>
@@ -138,7 +139,7 @@ window.DmSplash=(function(){
 <script src="js/idcard.js?v=20261117c"></script>
 <script src="js/view-account-settings.js?v=20261117e"></script>
 <script src="js/shine-dock.js?v=20261111b"></script>
-<script src="js/app.js?v=20261208a"></script>
+<script src="js/app.js?v=20270101a"></script>
 <script src="js/app-phone.js?v=20261115c"></script>
 </body>
 </html>

@@ -139,7 +139,7 @@ const App = {
       if(b.dataset.nav.startsWith("mail:")){ this.ui.activeTab=null; this.ui.tabs=[]; this.ui.sel.clear(); this.ui.folder=b.dataset.nav.split(":")[1]; }
       if(location.hash==="#/"+b.dataset.nav) this.render(); else this.go(b.dataset.nav); }));
     const rail = document.getElementById("app-rail");
-    rail.innerHTML = [["mail:inbox","mail","Mail"],["contacts","contacts","Contacts"],["calendar","calendar","Calendar"],["notes","note","Notepad"],null,["settings","settings","Settings"]].map(entry=>{
+    rail.innerHTML = [["today","home","Home"],["mail:inbox","mail","Mail"],["contacts","contacts","Contacts"],["calendar","calendar","Calendar"],["notes","note","Notepad"],null,["settings","settings","Settings"]].map(entry=>{
       if(!entry) return '<span class="rail-sep" aria-hidden="true"></span>';
       const [r,ico,label]=entry, active=this.route===r.split(":")[0];
       return `<button data-nav="${r}" class="${active?"active":""}" title="${label}" aria-label="${label}">${Icons.get(ico)}</button>`;
