@@ -38,10 +38,11 @@ for f in /etc/nginx/sites-enabled/dmail-custom-*.conf; do
 done
 if [ -x /opt/zimbra/bin/zmprov ]; then
   # the mail server's own cap on a whole message (Zimbra's default is 10 MB, which left about 7 MB for files)
-  CUR=$(su - zimbra -c "zmprov gcf zimbraMtaMaxMessageSize" 2>/dev/null | awk '{print $2}')
+  CUR=$(timeout 60 su - zimbra -c "zmprov gcf zimbraMtaMaxMessageSize" 2>/dev/null | awk '{print $2}' || true)
   if [ "${CUR:-0}" -lt 36700160 ] 2>/dev/null; then
-    su - zimbra -c "zmprov mcf zimbraMtaMaxMessageSize 36700160 zimbraFileUploadMaxSize 36700160 zimbraMailContentMaxSize 36700160" \
-      && su - zimbra -c "zmmtactl reload" >/dev/null 2>&1 && echo "mail server: messages up to 35 MB (25 MB of files)" || echo "mail server limit: could not change it"
+    # time-boxed: a mail-server command that hangs must never block the next deploys
+    timeout 90 su - zimbra -c "zmprov mcf zimbraMtaMaxMessageSize 36700160 zimbraFileUploadMaxSize 36700160 zimbraMailContentMaxSize 36700160" \
+      && timeout 90 su - zimbra -c "postfix reload" >/dev/null 2>&1 && echo "mail server: messages up to 35 MB (25 MB of files)" || echo "mail server limit: could not change it"
   fi
 fi
 
