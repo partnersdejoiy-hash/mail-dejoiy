@@ -94,3 +94,6 @@ SES_DOMAINS_FILE="$SES_FILE" bash "$APP/deploy/outgoing-mail.sh" || true
 echo "== Public check"
 curl -fsS -o /dev/null -w "https://mail.dejoiy.com/home -> %{http_code}\n" https://mail.dejoiy.com/home
 echo "Done. Open https://mail.dejoiy.com/home and press Ctrl+F5."
+
+# the timer runs a copy of the auto-update script kept in /root: keep that copy current
+[ -f /root/dmail-auto-update.sh ] && cp "$APP/deploy/auto-update.sh" /root/dmail-auto-update.sh || true

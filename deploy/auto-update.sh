@@ -6,7 +6,7 @@ set -euo pipefail
 BRANCH=${BRANCH:-fix/dejoiy-mail-completion}
 APP=${APP:-/opt/mail-dejoiy}
 exec 9>/run/dmail-auto-update.lock
-flock -n 9 || exit 0   # an update is still running
+flock -n 9 || { echo "Skipped: an earlier update still holds the lock (see: fuser -v /run/dmail-auto-update.lock)"; exit 0; }
 cd "$APP"
 git fetch -q origin "$BRANCH"
 remote=$(git rev-parse "origin/$BRANCH")
@@ -22,4 +22,4 @@ fi
 echo "New commit $remote on $BRANCH: updating"
 git checkout -q "$BRANCH" 2>/dev/null || true
 git reset -q --hard "origin/$BRANCH"
-bash deploy/update.sh
+bash deploy/update.sh 9>&-   # the lock stays with this script only: a helper left running can never block later updates
