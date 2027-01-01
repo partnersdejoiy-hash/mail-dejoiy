@@ -1088,10 +1088,13 @@ class Zimbra:
         rest=src[len(self.media_prefix)-len('media/'):]
         # our mail art (the label banners, the logo in templates) and hosted signature images
         return bool(OWN_ASSET.fullmatch(rest)) or (rest.startswith('media/') and bool(MEDIA_NAME.fullmatch(rest[6:])))
-    def has_message(self, token, message_id):
-        """Is a mail with this Message-ID in this mailbox? (reactions are only for mail you have)"""
-        r=node(MAIL,'SearchRequest',{'types':'message','limit':'1'}); r.append(node(MAIL,'query',text='msgid:"'+message_id.replace('"','')+'"'))
-        return self.call(r,token).find('.//{'+MAIL+'}m') is not None
+    def has_message(self, token, mail_id, message_id):
+        """Is this mail (its id in this mailbox) the one with this Message-ID? Only your own mail opens with your token."""
+        if not re.fullmatch(r'\d{1,12}',str(mail_id or '')): return False
+        r=node(MAIL,'GetMsgRequest'); r.append(node(MAIL,'m',{'id':str(mail_id)}))
+        try: m=self.call(r,token).find('.//{'+MAIL+'}m')
+        except APIError: return False
+        return m is not None and (m.get('mid') or (m.findtext('{'+MAIL+'}mid') or '').strip())==message_id
     def messages(self, token, offset=0, mailbox=''):
         folders=self.folder_map(token); reverse={v:k for k,v in folders.items()}; result=[]; more=False
         # "Always display external images" lets plain https images through; otherwise only our own hosted ones show.
@@ -4059,7 +4062,7 @@ class Handler(SimpleHTTPRequestHandler):
         mid,kind=str(data.get('id') or ''),str(data.get('kind') or '')
         if not MESSAGE_ID.fullmatch(mid): raise APIError('That mail can\'t take reactions.')
         if kind and kind not in REACTIONS: raise APIError('Pick one of the reactions.')
-        if not self.server.zimbra.has_message(s['token'],mid): raise APIError('You can only react to mail in your mailbox.')
+        if not self.server.zimbra.has_message(s['token'],data.get('mailId'),mid): raise APIError('You can only react to mail in your mailbox.')
         email=s['user']['email'].lower(); name=s['user'].get('name') or email
         with self.server.reactions_lock:
             r={k:[p for p in people if p.get('email')!=email] for k,people in store.get(mid).items()}

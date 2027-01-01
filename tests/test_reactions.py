@@ -5,7 +5,7 @@ import zimbra
 class Reactions(unittest.TestCase):
     def setUp(self):
         self.owned = {'<a1@corp.dejoiy.com>'}
-        z = types.SimpleNamespace(has_message=lambda token, mid: mid in self.owned)
+        z = types.SimpleNamespace(has_message=lambda token, mail_id, mid: mid in self.owned)
         self.h = types.SimpleNamespace(server=types.SimpleNamespace(reactions=zimbra.AppearanceStore(None, 'reactions'), reactions_lock=threading.Lock(), zimbra=z))
         self.call = lambda who, data: zimbra.Handler.reactions(self.h, {'token': 't', 'user': {'email': who, 'name': who.split('@')[0]}}, data)
 

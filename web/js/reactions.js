@@ -58,7 +58,8 @@ const Reactions = (()=>{
     if(next) (r[next] = r[next] || []).push(m);
     cache.set(id, r); draw(root, id, next);          // shows at once; the server confirms
     if(!live()) return;
-    try{ const res = await Live.request("reactions", {op:"set", id, kind:next}); cache.set(id, res.reactions || {}); draw(root, id); }
+    const mailId = root.querySelector(`[data-rx="${CSS.escape(id)}"]`)?.closest("[data-mid]")?.dataset.mid || "";
+    try{ const res = await Live.request("reactions", {op:"set", id, kind:next, mailId}); cache.set(id, res.reactions || {}); draw(root, id); }
     catch(e){ cache.set(id, before); draw(root, id); window.App?.toast?.(e.message || "Couldn't add the reaction. Try again."); }
   }
   let pop = null;
