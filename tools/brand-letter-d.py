@@ -94,3 +94,9 @@ with tempfile.TemporaryDirectory() as tmp:
     # a raster of the mark for mail, where SVG isn't shown (the Joi template's footer)
     subprocess.run(['rsvg-convert', '-w', '128', '-h', '128', os.path.join(brand, 'dmail-logo.svg'), '-o', os.path.join(brand, 'dmail-logo.png')], check=True)
     print('web/assets/brand/dmail-logo.png')
+    # favicon.ico at the site root: what bookmarks, search results and pages without an icon link ask for
+    from PIL import Image
+    big = os.path.join(tmp, 'fav.png')
+    subprocess.run(['rsvg-convert', '-w', '256', '-h', '256', os.path.join(tmp, 'favicon-32.png.svg'), '-o', big], check=True)
+    Image.open(big).save(os.path.join(web, 'favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    print('web/favicon.ico')
